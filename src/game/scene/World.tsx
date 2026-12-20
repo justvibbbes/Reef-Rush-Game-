@@ -617,7 +617,7 @@ export function World({ api }: { api: WorldApi }) {
   }, []);
 
   const skyGeo = useMemo(() => {
-    const g = new THREE.SphereGeometry(95, 24, 16);
+    const g = new THREE.SphereGeometry(230, 24, 16);
     const pos = g.getAttribute("position");
     const top = new THREE.Color("#75d7df");
     const mid = new THREE.Color(FOG_COLOR);
