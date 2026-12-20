@@ -432,7 +432,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
       const lean = ((LANE_X[game.lane] ?? 0) - game.x) * 0.28;
       const slideRock = game.diveAmount > 0.01 ? Math.sin(t * 22) * game.diveAmount * 0.48 : 0;
       const shimmy = Math.sin(t * 28) * Math.min(1, Math.abs(lean) * 3.5) * 0.2 + slideRock;
-      p.rotation.set(THREE.MathUtils.clamp(game.vy * 0.05 - game.diveAmount * 0.15, -0.6, 0.6), -lean * 0.6, -lean + slideRock * 0.15);
+      p.rotation.set(THREE.MathUtils.clamp(game.vy * 0.05 - game.diveAmount * 0.15, -0.6, 0.6), -lean * 0.6, -lean);
       const thrust = game.phase === "running" ? THREE.MathUtils.clamp(Math.abs(game.vy) * 0.014 + Math.abs(lean) * 0.1, 0, 0.15) : 0;
       const dive = game.phase === "running" ? game.diveAmount : 0;
       const targetX = 1.3 * (1 - thrust * 0.4 + dive * 0.08);

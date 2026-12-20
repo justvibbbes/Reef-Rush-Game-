@@ -194,30 +194,28 @@ export const sfx = {
   pop: () => { duckMusic(); tone(1000, 180, 0.16, "sine", 0.18); },
   boxBreak: () => {
     duckMusic();
-    // Heavy planks snapping
-    noiseBurst(0.15, 600, "bandpass", 0.4);
-    tone(100, 50, 0.1, "square", 0.3);
-    tone(200, 100, 0.1, "square", 0.2);
+    noiseBurst(0.24, 1400, "bandpass", 0.34);
+    tone(230, 62, 0.16, "square", 0.2);
+    setTimeout(() => { noiseBurst(0.18, 950, "bandpass", 0.25); tone(165, 48, 0.14, "triangle", 0.18); }, 55);
   },
   anchorClang: () => {
     duckMusic();
-    tone(440, 440, 0.8, "sine", 0.3); // Bell fundamental
-    tone(880, 880, 0.8, "sine", 0.2); // First overtone
-    tone(1320, 1320, 0.8, "sine", 0.15); // Second overtone
-    noiseBurst(0.1, 4000, "highpass", 0.3); // Clang attack
+    tone(540, 528, 0.55, "triangle", 0.24);
+    tone(812, 804, 0.45, "sine", 0.2);
+    tone(1265, 1250, 0.32, "sine", 0.14);
+    noiseBurst(0.05, 3200, "highpass", 0.22);
   },
   pufferDeflate: () => {
     duckMusic();
-    // Balloon release sound: sudden drop in pitch with noise
-    tone(600, 100, 0.2, "sawtooth", 0.3);
-    noiseBurst(0.2, 800, "bandpass", 0.3);
+    noiseBurst(0.38, 2200, "bandpass", 0.26);
+    tone(880, 145, 0.36, "sine", 0.22);
+    tone(620, 110, 0.32, "triangle", 0.14);
   },
   jellySting: () => {
     duckMusic();
-    // Old-school zap
-    tone(1200, 200, 0.15, "square", 0.25);
-    tone(200, 1200, 0.15, "square", 0.25);
-    noiseBurst(0.1, 5000, "highpass", 0.2);
+    tone(1480, 260, 0.26, "sawtooth", 0.2);
+    tone(980, 190, 0.24, "square", 0.14);
+    noiseBurst(0.16, 3600, "highpass", 0.18);
   },
   crash: () => {
     duckMusic();
