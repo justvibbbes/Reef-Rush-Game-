@@ -1,0 +1,734 @@
+// Everything inside the canvas, and the one stepper that advances the game each frame.
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Environment, Lightformer } from "@react-three/drei";
+import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
+import * as THREE from "three";
+import { getCharacter } from "../characters";
+import { sfx } from "../audio";
+import { finishRun, game, powersChanged, powerStarted, setDanger } from "../session";
+import { BASE_Y, LANE_X, MAX_SPEED, START_SPEED } from "../sim/constants";
+import { POWER_KINDS, scoreOf, step, type Obstacle, type PowerKind } from "../sim/game";
+import { ui, useUi } from "../ui/store";
+import { Creature } from "./Creature";
+import { merge, paint, recolor, rimLit, surfaceDataTexture, surfaceUv, bubbleTexture } from "./geo";
+import { Shark, type SharkHandle } from "./Shark";
+import { FOG_COLOR, World, type WorldApi } from "./World";
+
+const MAX_OBSTACLES = 40;
+const MAX_PEARLS = 140;
+const MENU_DRIFT = 3.5;
+const MAX_FX = 110;
+const SPEED_FOV = 9;
+/** Shark gaps below this start lifting the chase camera. */
+const SHARK_LIFT_GAP = 6.4;
+const PEARL_PINK: [number, number, number] = [1.9, 0.45, 0.95];
+const FOAM: [number, number, number] = [0.35, 0.6, 0.8];
+const DEBRIS: [number, number, number] = [0.95, 0.45, 0.6];
+const MAX_POWER = 6;
+/** Rows of the water-wake ribbon behind the swimmer, and how often a new row is laid. */
+const WAKE_ROWS = 22;
+const WAKE_STEP = 0.025;
+/** Pearl glow fades out with distance so far pearls do not shine through the haze. */
+const AURA_RANGE = 70;
+
+/** Which model draws an obstacle. Looks only: a pufferfish plays as a crate, a jellyfish as a gate. */
+type Look = "low" | "high" | "full" | "puffer" | "jelly";
+const LOOKS: readonly Look[] = ["low", "high", "full", "puffer", "jelly"];
+const lookOf = (o: Obstacle): Look =>
+  o.kind === "low" && o.id % 2 === 1 ? "puffer" : o.kind === "high" && o.id % 2 === 0 ? "jelly" : o.kind;
+const POWER_GLOW: Record<PowerKind, [number, number, number]> = {
+  magnet: [1, 0.25, 0.3],
+  shield: [0.25, 0.85, 1],
+  double: [1, 0.3, 0.04],
+};
+
+function usePowerGeometries(): Record<PowerKind, THREE.BufferGeometry> {
+  return useMemo(() => {
+    // Magnet: a red horseshoe with white tips.
+    const magnet = merge([
+      paint(new THREE.TorusGeometry(0.27, 0.105, 12, 24, Math.PI).translate(0, 0.08, 0), "#ff3148"),
+      ...[-0.27, 0.27].flatMap((x) => [
+        paint(new THREE.CylinderGeometry(0.105, 0.105, 0.26, 14).translate(x, -0.05, 0), "#ff3148"),
+        paint(new THREE.CylinderGeometry(0.108, 0.108, 0.15, 14).translate(x, -0.25, 0), "#ffffff"),
+      ]),
+    ]);
+    // Protection pickup: a clear bubble, without the old shield bands.
+    const shield = merge([
+      paint(new THREE.SphereGeometry(0.4, 28, 18), "#9cecff"),
+      paint(new THREE.SphereGeometry(0.075, 12, 8).scale(0.6, 1.5, 0.35).rotateZ(-0.5).translate(-0.17, 0.22, 0.29), "#ffffff"),
+    ]);
+    // Double score: a slender orange sea star with long, pointed arms.
+    const outline = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = Math.PI / 2 + i * Math.PI / 5;
+      const r = i % 2 ? 0.15 : 0.57;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if (i === 0) outline.moveTo(x, y); else outline.lineTo(x, y);
+    }
+    outline.closePath();
+    const starParts = [paint(new THREE.ExtrudeGeometry(outline, { depth: 0.045, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.012, bevelSegments: 2 }).translate(0, 0, -0.0225), "#ff670a")];
+    for (const side of [-1, 1]) for (let arm = 0; arm < 5; arm++) {
+      const a = Math.PI / 2 + arm * Math.PI * 2 / 5;
+      for (let dot = 1; dot <= 5; dot++) {
+        const r = dot * 0.08;
+        starParts.push(paint(new THREE.SphereGeometry(0.012, 6, 4).scale(1, 1, 0.45).translate(Math.cos(a) * r, Math.sin(a) * r, side * 0.035), "#ffbf65"));
+      }
+    }
+    const double = merge(starParts);
+    return { magnet, shield, double };
+  }, []);
+}
+
+function useObstacleGeometries() {
+  return useMemo(() => {
+    // Low: a weathered crate with inset planks, frame and diagonal braces.
+    const crateParts: THREE.BufferGeometry[] = [
+      paint(new THREE.BoxGeometry(2.02, 1.48, 1.3).translate(0, 0.75, 0), "#593c28"),
+    ];
+    for (const z of [-0.68, 0.68]) {
+      for (let row = 0; row < 4; row++) {
+        const wood = paint(new THREE.BoxGeometry(1.86, 0.31, 0.075, 32, 2, 1).translate(0, 0.24 + row * 0.34, z), row % 2 ? "#805032" : "#99633d");
+        const pos = wood.getAttribute("position"), col = wood.getAttribute("color");
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i);
+          const k = 0.88 + 0.1 * Math.sin(y * 145 + Math.sin(x * 4) * 2) + 0.035 * Math.sin(y * 310 + x * 5);
+          col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+        }
+        crateParts.push(wood);
+      }
+      for (const x of [-0.91, 0.91]) crateParts.push(paint(new THREE.BoxGeometry(0.18, 1.5, 0.12).translate(x, 0.75, z * 1.09), "#b58051"));
+      for (const y of [0.12, 1.38]) crateParts.push(paint(new THREE.BoxGeometry(2.02, 0.19, 0.12).translate(0, y, z * 1.09), "#a67043"));
+      crateParts.push(paint(new THREE.BoxGeometry(2.05, 0.16, 0.09).rotateZ(z < 0 ? -0.59 : 0.59).translate(0, 0.75, z * 1.19), "#bc885b"));
+      for (const x of [-0.91, 0.91]) for (const y of [0.12, 1.38]) crateParts.push(paint(new THREE.SphereGeometry(0.035, 8, 6).scale(1, 1, 0.4).translate(x, y, z * 1.2), "#463c33"));
+    }
+    for (const x of [-1.04, 1.04]) for (const y of [0.12, 1.38]) crateParts.push(paint(new THREE.BoxGeometry(0.1, 0.19, 1.45).translate(x, y, 0), "#9b6944"));
+    const low = merge(crateParts);
+    // High: a shipwreck gate to dive under.
+    const plank = (y: number, tilt: number, color: string) => {
+      const board = paint(new THREE.BoxGeometry(2.16, 0.48, 0.3, 100, 22, 1), color);
+      const pos = board.getAttribute("position");
+      const col = board.getAttribute("color");
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), v = pos.getY(i);
+        const knot = Math.exp(-((x - 0.35) ** 2 * 22 + (v + 0.035) ** 2 * 110));
+        const grain = Math.sin(v * 160 + Math.sin(x * 3 + y) * 2.5 + knot * 7);
+        const fine = Math.sin(v * 370 + Math.sin(x * 7) * 1.3);
+        const k = 0.83 + grain * 0.12 + fine * 0.04 - knot * 0.23;
+        col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+      }
+      board.rotateZ(tilt).translate(0, y, 0);
+      return merge([
+        board,
+        ...[-0.82, 0.82].map((x) => paint(new THREE.SphereGeometry(0.045, 8, 6).scale(1, 1, 0.45).translate(x, y + x * Math.sin(tilt), 0.165), "#4c504e")),
+      ]);
+    };
+    const high = merge([
+      ...[-1.05, 1.05].map((x) => paint(new THREE.SphereGeometry(0.3, 14, 10).scale(1, 0.5, 1).translate(x, 0.14, 0), "#613924")),
+      paint(new THREE.CylinderGeometry(0.11, 0.14, 3.7, 8).translate(-1.05, 1.85, 0), "#8a4b2a"),
+      paint(new THREE.CylinderGeometry(0.11, 0.14, 3.7, 8).translate(1.05, 1.85, 0), "#8a4b2a"),
+      plank(1.5, 0.0, "#ffc94d"),
+      plank(2.2, 0.03, "#f2545b"),
+      plank(2.9, -0.03, "#ffc94d"),
+      paint(new THREE.SphereGeometry(0.2, 8, 6).translate(-1.05, 3.75, 0), "#ff6f91"),
+      paint(new THREE.SphereGeometry(0.2, 8, 6).translate(1.05, 3.75, 0), "#ff6f91"),
+      // Rope lashings and barnacles on the old ship timbers.
+      ...[-1.05, 1.05].flatMap((x) => [1.22, 1.32, 3.12, 3.22].map((y) =>
+        paint(new THREE.TorusGeometry(0.14, 0.035, 5, 12).rotateX(Math.PI / 2).translate(x, y, 0), "#e3c489"))),
+      ...[[-1.05, 0.6, 0.13], [1.05, 0.85, 0.12], [-1.05, 2.3, 0.12], [1.05, 2.05, -0.12]].map(([x, y, z]) =>
+        paint(new THREE.SphereGeometry(0.06, 6, 4).translate(x ?? 0, y ?? 0, z ?? 0), "#f1ead8")),
+      paint(new THREE.BoxGeometry(0.12, 0.7, 0.05).translate(-0.6, 0.95, 0), "#2fae5f"),
+      paint(new THREE.BoxGeometry(0.12, 0.5, 0.05).translate(0.5, 1.0, 0), "#2fae5f"),
+    ]);
+    // Full: a heavy upright naval anchor, one lane wide, with curved arms and pointed flukes.
+    const iron = "#294b65", edge = "#6f91a5";
+    const anchorParts = [
+      paint(new THREE.CylinderGeometry(0.16, 0.22, 3.9, 16).translate(0, 2.15, 0), iron),
+      paint(new THREE.TorusGeometry(0.35, 0.105, 12, 32).translate(0, 4.45, 0), edge),
+      paint(new THREE.BoxGeometry(1.95, 0.22, 0.3).translate(0, 3.45, 0), iron),
+      paint(new THREE.BoxGeometry(1.85, 0.06, 0.035).translate(0, 3.54, 0.17), edge),
+      paint(new THREE.SphereGeometry(0.26, 16, 10).scale(1, 0.65, 1).translate(0, 0.36, 0), iron),
+      paint(new THREE.CylinderGeometry(0.23, 0.12, 0.3, 12).translate(0, 0.18, 0), iron),
+    ];
+    for (const side of [-1, 1]) {
+      const arm = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.35, 0), new THREE.Vector3(side * 0.4, 0.42, 0),
+        new THREE.Vector3(side * 0.74, 0.72, 0), new THREE.Vector3(side * 0.95, 1.2, 0),
+      ]);
+      anchorParts.push(paint(new THREE.TubeGeometry(arm, 20, 0.14, 10, false), iron));
+      const fluke = new THREE.Shape();
+      fluke.moveTo(side * 0.53, 1.13); fluke.lineTo(side * 1.07, 1.65);
+      fluke.lineTo(side * 1.05, 0.85); fluke.closePath();
+      anchorParts.push(paint(new THREE.ExtrudeGeometry(fluke, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2 }).translate(0, 0, -0.11), edge));
+      anchorParts.push(paint(new THREE.SphereGeometry(0.15, 12, 8).translate(side * 0.98, 3.45, 0), edge));
+      for (const y of [1.5, 2.4, 3.4]) anchorParts.push(paint(new THREE.SphereGeometry(0.05, 8, 6).scale(1, 1, 0.5).translate(side * 0.1, y, 0.21), "#a3bcc4"));
+    }
+    // A heavy chain hangs from the ring and pools on the sand.
+    const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const chain = new THREE.CatmullRomCurve3([v(0.3, 4.72, 0.05), v(0.8, 4.5, 0.2), v(1.13, 3.6, 0.28), v(1.1, 1.6, 0.3), v(1.05, 0.25, 0.34), v(0.7, 0.07, 0.5), v(0.2, 0.07, 0.62)]);
+    const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
+    const LINKS = 30;
+    for (let i = 0; i < LINKS; i++) {
+      const at = chain.getPointAt(i / (LINKS - 1));
+      const link = new THREE.TorusGeometry(0.1, 0.03, 5, 10).scale(1, 1.45, 1).rotateY(i % 2 ? Math.PI / 2 : 0);
+      link.applyQuaternion(q.setFromUnitVectors(up, chain.getTangentAt(i / (LINKS - 1)))).translate(at.x, at.y, at.z);
+      anchorParts.push(paint(link, i % 2 ? iron : edge));
+    }
+    // Rust blooms over the iron in patches.
+    const rust = new THREE.Color("#a04d26"), flake = new THREE.Color("#d27d3c");
+    const full = recolor(merge(anchorParts), (x, y, z, c) => {
+      const n = Math.sin(x * 9.1 + y * 6.3) * Math.sin(y * 11.7 + z * 8.9 + x * 3.1) + 0.35 * Math.sin(y * 23 + x * 17);
+      if (n > 0.05) c.lerp(n > 0.7 ? flake : rust, Math.min(0.85, (n - 0.05) * 1.6));
+    });
+
+    // Pufferfish: hovers just above the sand, facing the swimmer; swim over it like a crate.
+    const sand = new THREE.Color("#f4bf45"), belly = new THREE.Color("#fff4dc"), spot = new THREE.Color("#8a5526");
+    const pufferParts: THREE.BufferGeometry[] = [
+      recolor(paint(new THREE.SphereGeometry(0.7, 22, 16).scale(1, 0.94, 1.06), "#ffffff"), (x, y, z, c) => {
+        c.copy(belly).lerp(sand, THREE.MathUtils.smoothstep(y, -0.3, 0.12));
+        if (y > 0 && Math.sin(x * 13) * Math.sin(z * 12 + y * 8) > 0.5) c.lerp(spot, 0.75);
+      }),
+      paint(new THREE.TorusGeometry(0.075, 0.03, 6, 12).translate(0, -0.1, 0.725), "#e86f86"),
+      paint(new THREE.SphereGeometry(0.2, 10, 6).scale(0.14, 1.2, 1).translate(0, 0, -0.84), "#f79a2e"),
+    ];
+    for (let i = 0; i < 78; i++) {
+      const y = 1 - (i + 0.5) / 39;
+      const ring = Math.sqrt(1 - y * y), a = i * 2.39996;
+      const dir = v(Math.cos(a) * ring, y, Math.sin(a) * ring);
+      if (dir.z > 0.55 && Math.abs(dir.y) < 0.5) continue;
+      const cone = new THREE.CylinderGeometry(0, 0.045, 0.26, 5).translate(0, 0.13, 0).applyQuaternion(q.setFromUnitVectors(up, dir));
+      pufferParts.push(paint(cone.translate(dir.x * 0.68, dir.y * 0.64, dir.z * 0.72), "#fff3cf"));
+    }
+    for (const side of [-1, 1]) {
+      pufferParts.push(
+        paint(new THREE.SphereGeometry(0.16, 14, 10).translate(side * 0.3, 0.2, 0.55), "#ffffff"),
+        paint(new THREE.SphereGeometry(0.09, 12, 8).translate(side * 0.325, 0.2, 0.665), "#10131c"),
+        paint(new THREE.SphereGeometry(0.03, 8, 6).translate(side * 0.3, 0.25, 0.74), "#ffffff"),
+        paint(new THREE.SphereGeometry(0.2, 10, 6).scale(1.1, 0.7, 0.14).rotateY(side * -0.5).translate(side * 0.78, -0.02, 0.08), "#f79a2e"),
+      );
+    }
+    const puffer = merge(pufferParts).translate(0, 0.98, 0);
+
+    // Jellyfish: a glowing bell floating at gate height with short trailing arms; dive under it.
+    const crown = new THREE.Color("#ff86dc"), hem = new THREE.Color("#a98bff");
+    const jellyParts: THREE.BufferGeometry[] = [
+      recolor(paint(new THREE.SphereGeometry(1, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.56).scale(1, 0.82, 1).translate(0, 2.5, 0), "#ffffff"), (x, y, z, c) => {
+        c.copy(hem).lerp(crown, THREE.MathUtils.smoothstep(y, 2.4, 3.2)).multiplyScalar(0.9 + 0.1 * Math.cos(Math.atan2(z, x) * 12));
+      }),
+      paint(new THREE.SphereGeometry(0.55, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1).translate(0, 2.52, 0), "#ffe3f8"),
+      paint(new THREE.TorusGeometry(0.98, 0.07, 6, 28).rotateX(Math.PI / 2).translate(0, 2.36, 0), "#ffe6fb"),
+    ];
+    for (let i = 0; i < 14; i++) {
+      const thick = i >= 10;
+      const a = thick ? (i - 10) * Math.PI / 2 + 0.4 : (i / 10) * Math.PI * 2;
+      const rad = thick ? 0.3 : 0.82;
+      const end = thick ? 1.42 : 1.26 + (i % 3) * 0.12;
+      const path = new THREE.CatmullRomCurve3([0, 1, 2, 3].map((k) => {
+        const wave = Math.sin(k * 1.9 + i) * 0.09;
+        return v(Math.cos(a) * (rad + wave), 2.38 - (k / 3) * (2.38 - end), Math.sin(a) * (rad + wave));
+      }));
+      jellyParts.push(paint(new THREE.TubeGeometry(path, 8, thick ? 0.07 : 0.028, thick ? 6 : 4, false), thick ? "#ffb5ee" : "#d9b0ff"));
+    }
+    const jelly = merge(jellyParts);
+    [low, high, full, puffer, jelly].forEach(surfaceUv);
+    return { low, high, full, puffer, jelly };
+  }, []);
+}
+
+function Player({ innerRef }: { innerRef: React.RefObject<THREE.Group | null> }) {
+  const id = useUi((s) => (s.shopOpen ? s.preview : s.selected));
+  const def = getCharacter(id);
+  return (
+    <group name="player-swimmer" ref={innerRef} position={[0, BASE_Y, 0]} scale={1.3}>
+      <Creature key={def.id} def={def} />
+    </group>
+  );
+}
+
+export function Scene({ onReady }: { onReady: () => void }) {
+  const geos = useObstacleGeometries();
+  const surfaceMaps = useMemo(() => ({ rough: surfaceDataTexture(83), metal: surfaceDataTexture(49) }), []);
+  // Hazards and pearls carry a pale edge light so they stand out from the water behind them.
+  const mats = useMemo(() => ({
+    low: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, roughnessMap: surfaceMaps.rough }), "#ffe2b0", 0.45),
+    high: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, roughnessMap: surfaceMaps.rough }), "#fff0c4", 0.45),
+    full: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.6, roughnessMap: surfaceMaps.rough, metalnessMap: surfaceMaps.metal }), "#bfeaff", 0.6),
+    puffer: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), "#fff3b8", 0.7),
+    jelly: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, transparent: true, opacity: 0.84, side: THREE.DoubleSide, emissive: "#ff5fd0", emissiveIntensity: 0.4 }), "#fff0ff", 1.1, 2),
+    pearl: rimLit(new THREE.MeshPhysicalMaterial({
+      color: "#ff5aa6", roughness: 0.1, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08,
+      iridescence: 1, iridescenceIOR: 1.7, emissive: "#e9428a", emissiveIntensity: 0.55,
+    }), "#ffd6f2", 0.8, 3),
+  }), [surfaceMaps]);
+  const wake = useMemo(() => {
+    const positions = new Float32Array(WAKE_ROWS * 9), colors = new Float32Array(WAKE_ROWS * 9);
+    const index: number[] = [];
+    for (let i = 0; i < WAKE_ROWS - 1; i++) for (let k = 0; k < 2; k++) {
+      const a = i * 3 + k, b = a + 3;
+      index.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    geo.setIndex(index);
+    return { geo, positions, colors, x: new Float32Array(WAKE_ROWS), y: new Float32Array(WAKE_ROWS).fill(BASE_Y), acc: 0, show: 0 };
+  }, []);
+  const trail = useMemo(() => {
+    const positions = new Float32Array(48 * 3), born = new Float32Array(48);
+    positions.fill(1000); born.fill(-100);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    return { geo, positions, born, next: 0, at: 0, map: bubbleTexture() };
+  }, []);
+  const world = useMemo<WorldApi>(() => ({ update: () => {} }), []);
+  const player = useRef<THREE.Group>(null);
+  const shark = useRef<SharkHandle>(null);
+  const low = useRef<THREE.InstancedMesh>(null);
+  const high = useRef<THREE.InstancedMesh>(null);
+  const full = useRef<THREE.InstancedMesh>(null);
+  const puffer = useRef<THREE.InstancedMesh>(null);
+  const jelly = useRef<THREE.InstancedMesh>(null);
+  const hazards = { low, high, full, puffer, jelly };
+  const aura = useRef<THREE.InstancedMesh>(null);
+  const pearls = useRef<THREE.InstancedMesh>(null);
+  const fxMesh = useRef<THREE.InstancedMesh>(null);
+  const powerGeos = usePowerGeometries();
+  const magnetMesh = useRef<THREE.InstancedMesh>(null);
+  const shieldMesh = useRef<THREE.InstancedMesh>(null);
+  const doubleMesh = useRef<THREE.InstancedMesh>(null);
+  const halo = useRef<THREE.InstancedMesh>(null);
+  const bubble = useRef<THREE.Mesh>(null);
+  // Pooled sparkles and bubbles: pearl pick-ups, the swimmer's trail and the crash burst.
+  const fx = useMemo(() => ({
+    p: new Float32Array(MAX_FX * 3), v: new Float32Array(MAX_FX * 3),
+    life: new Float32Array(MAX_FX), span: new Float32Array(MAX_FX), size: new Float32Array(MAX_FX),
+    next: 0, trailAt: 0, color: new THREE.Color(),
+  }), []);
+  const sun = useRef<THREE.DirectionalLight>(null);
+  const run = useRef({
+    scroll: 0, time: 0, frames: 0, hudAt: 0, sharkX: 0,
+    shake: 0, kick: 0, cam: new THREE.Vector3(),
+    look: new THREE.Vector3(0, 1.2, 0.8), pos: new THREE.Vector3(), want: new THREE.Vector3(),
+    dummy: new THREE.Object3D(),
+    counts: { low: 0, high: 0, full: 0, puffer: 0, jelly: 0 } as Record<Look, number>,
+  });
+
+  useLayoutEffect(() => {
+    const l = sun.current;
+    if (!l) return;
+    l.target.position.set(0, 0, -14);
+    l.target.updateMatrixWorld();
+    // Give every sparkle a colour up front, so the colour attribute exists before the first draw.
+    const m = fxMesh.current;
+    if (m) {
+      for (let i = 0; i < MAX_FX; i++) m.setColorAt(i, fx.color.setRGB(1, 1, 1));
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+    const h = halo.current;
+    if (h) {
+      for (let i = 0; i < MAX_POWER; i++) h.setColorAt(i, fx.color.setRGB(1, 1, 1));
+      if (h.instanceColor) h.instanceColor.needsUpdate = true;
+    }
+  }, [fx]);
+
+  const emit = (rgb: [number, number, number], x: number, y: number, z: number, vx: number, vy: number, vz: number, span: number, size: number) => {
+    const i = fx.next;
+    fx.next = (i + 1) % MAX_FX;
+    fx.p.set([x, y, z], i * 3);
+    fx.v.set([vx, vy, vz], i * 3);
+    fx.life[i] = span;
+    fx.span[i] = span;
+    fx.size[i] = size;
+    const m = fxMesh.current;
+    if (m) {
+      m.setColorAt(i, fx.color.setRGB(rgb[0], rgb[1], rgb[2]));
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+  };
+  const burst = (rgb: [number, number, number], n: number, x: number, y: number, power: number, span: number, size: number) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const b = (Math.random() - 0.3) * Math.PI;
+      const k = power * (0.5 + Math.random() * 0.7);
+      emit(rgb, x, y, 0, Math.cos(a) * Math.cos(b) * k, Math.sin(b) * k + 1, Math.sin(a) * Math.cos(b) * k * 0.6, span * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.8));
+    }
+  };
+
+  useFrame((state, rawDt) => {
+    const r = run.current;
+    const dt = Math.min(rawDt, 0.05);
+    const u = ui.get();
+    const live = !u.paused;
+
+    // 1. Rules
+    if (live) {
+      r.time += dt;
+      const events = step(game, dt);
+      for (const e of events) {
+        if (e === "pearl") {
+          sfx.pearl();
+          burst(PEARL_PINK, 7, game.x, game.y + 0.1, 3.6, 0.42, 0.09);
+        }
+        if (e === "stumble") {
+          sfx.stumble();
+          r.shake = 0.32;
+          burst(DEBRIS, 24, game.x, game.y, 5.5, 0.75, 0.13);
+          setDanger(true);
+        }
+        if (e === "safe") setDanger(false);
+        if (e === "magnet" || e === "shield" || e === "double") {
+          sfx.power();
+          burst(POWER_GLOW[e], 18, game.x, game.y, 4.5, 0.6, 0.12);
+          powerStarted(e);
+        }
+        if (e === "shieldPop") {
+          sfx.pop();
+          r.shake = 0.2;
+          burst(POWER_GLOW.shield, 28, game.x, game.y, 6, 0.7, 0.12);
+          powersChanged();
+        }
+        if (e === "powerEnd") powersChanged();
+        if (e === "crash") {
+          sfx.crash();
+          r.shake = 0.6;
+          burst(FOAM, 34, game.x, game.y, 6.5, 1.1, 0.16);
+          finishRun(scoreOf(game), game.pearls);
+        }
+      }
+      if (game.phase === "running" && r.time - r.hudAt > 0.1) {
+        r.hudAt = r.time;
+        const score = scoreOf(game);
+        if (score !== u.score || game.pearls !== u.pearls || game.streak !== u.streak) ui.set({ score, pearls: game.pearls, streak: game.streak });
+      }
+    }
+    const speed = !live ? 0 : game.phase === "running" ? game.speed : game.phase === "menu" ? MENU_DRIFT : 0;
+    r.scroll += speed * dt;
+    const t = r.time;
+
+    // 2. World
+    world.update(r.scroll, t, live ? dt : 0, speed, game.phase === "menu" ? 0 : game.distance);
+
+    // 3. Player
+    const p = player.current;
+    if (p) {
+      const bob = Math.sin(t * 3) * 0.06;
+      p.position.set(game.x, game.y + bob, 0);
+      const lean = ((LANE_X[game.lane] ?? 0) - game.x) * 0.18;
+      p.rotation.set(THREE.MathUtils.clamp(game.vy * 0.05 - game.diveAmount * 0.15, -0.6, 0.6), -lean * 0.6, -lean);
+      const thrust = game.phase === "running" ? THREE.MathUtils.clamp(Math.abs(game.vy) * 0.014 + Math.abs(lean) * 0.1, 0, 0.15) : 0;
+      const dive = game.phase === "running" ? game.diveAmount : 0;
+      const targetX = 1.3 * (1 - thrust * 0.4 + dive * 0.08);
+      const targetY = 1.3 * (1 - thrust * 0.6 - dive * 0.17);
+      const targetZ = 1.3 * (1 + thrust + dive * 0.14);
+      const smooth = 1 - Math.exp(-12 * dt);
+      p.scale.x += (targetX - p.scale.x) * smooth;
+      p.scale.y += (targetY - p.scale.y) * smooth;
+      p.scale.z += (targetZ - p.scale.z) * smooth;
+      // Hidden once swallowed; blinks while it cannot be hit after a stumble.
+      const blink = game.phase === "running" && game.safe > 0 && Math.floor(t * 16) % 2 === 0;
+      p.visible = !(game.phase === "over" && game.sharkGap < 2.6) && !blink;
+    }
+    const bub = bubble.current;
+    if (bub) {
+      // Always drawn (tiny when off) so its shader is ready before the first shield.
+      const left = game.phase === "running" ? game.powers.shield : 0;
+      const fading = left > 0 && left < 2 && Math.floor(t * 10) % 2 === 0;
+      bub.position.set(game.x, game.y, 0);
+      bub.scale.setScalar(left > 0 && !fading ? 1.22 + Math.sin(t * 6) * 0.04 : 0.001);
+    }
+
+    // 4. Shark
+    const sh = shark.current;
+    if (sh?.group) {
+      r.sharkX += (game.x - r.sharkX) * (1 - Math.exp(-3 * dt));
+      sh.group.position.set(r.sharkX, 1.45 + Math.sin(t * 2.2) * 0.12, game.sharkGap);
+      sh.group.rotation.y = Math.sin(t * 7) * -0.05;
+      const bite = game.phase === "over" ? 1 : THREE.MathUtils.clamp((5 - game.sharkGap) / 2, 0, 1) * (0.5 + 0.5 * Math.sin(t * 9));
+      const lunge = game.phase === "running" ? THREE.MathUtils.clamp((4 - game.sharkGap) / 2, 0, 1) : 0;
+      sh.animate(t, bite, lunge);
+    }
+
+    // 5. Obstacles and pearls
+    const d = r.dummy;
+    const counts = r.counts;
+    for (const look of LOOKS) counts[look] = 0;
+    for (const o of game.obstacles) {
+      const look = lookOf(o);
+      const mesh = hazards[look].current;
+      const n = counts[look];
+      if (!mesh || n >= MAX_OBSTACLES) continue;
+      d.position.set(LANE_X[o.lane] ?? 0, 0, -(o.d - game.distance));
+      d.rotation.set(0, look === "low" || look === "full" ? (o.id % 2) * Math.PI : 0, 0);
+      d.scale.setScalar(1);
+      if (look === "puffer") {
+        // Bobs and breathes in place.
+        d.position.y = Math.sin(t * 2.4 + o.id) * 0.07;
+        d.rotation.y = Math.sin(t * 1.3 + o.id) * 0.22;
+        d.scale.setScalar(1 + Math.sin(t * 2 + o.id) * 0.03);
+      } else if (look === "jelly") {
+        const pulse = Math.sin(t * 3 + o.id);
+        d.scale.set(1 + pulse * 0.06, 1 - pulse * 0.04, 1 + pulse * 0.06);
+      }
+      d.updateMatrix();
+      mesh.setMatrixAt(n, d.matrix);
+      counts[look] = n + 1;
+    }
+    for (const look of LOOKS) {
+      const mesh = hazards[look].current;
+      if (!mesh) continue;
+      mesh.count = counts[look];
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    const pm = pearls.current;
+    if (pm) {
+      let n = 0;
+      for (const pl of game.pearlList) {
+        if (n >= MAX_PEARLS) break;
+        const pull = pl.pull * pl.pull;
+        const lx = LANE_X[pl.lane] ?? 0;
+        d.position.set(lx + (game.x - lx) * pull, pl.y + (game.y - pl.y) * pull + Math.sin(t * 4 + pl.id) * 0.08, -(pl.d - game.distance) * (1 - pull));
+        d.rotation.set(0, 0, 0);
+        d.scale.setScalar(1);
+        d.updateMatrix();
+        pm.setMatrixAt(n, d.matrix);
+        // A soft glow around each pearl, fading with distance.
+        d.scale.setScalar(THREE.MathUtils.clamp(1 + d.position.z / AURA_RANGE, 0, 1) * (1 + Math.sin(t * 5 + pl.id) * 0.08));
+        d.updateMatrix();
+        aura.current?.setMatrixAt(n++, d.matrix);
+      }
+      pm.count = n;
+      pm.instanceMatrix.needsUpdate = true;
+      if (aura.current) {
+        aura.current.count = n;
+        aura.current.instanceMatrix.needsUpdate = true;
+      }
+    }
+
+    // Power-ups: a spinning icon inside a soft glow.
+    const hm = halo.current;
+    let nHalo = 0;
+    for (const kind of POWER_KINDS) {
+      const mesh = kind === "magnet" ? magnetMesh.current : kind === "shield" ? shieldMesh.current : doubleMesh.current;
+      if (!mesh) continue;
+      let n = 0;
+      for (const pu of game.powerUps) {
+        if (pu.kind !== kind || n >= MAX_POWER) continue;
+        d.position.set(LANE_X[pu.lane] ?? 0, BASE_Y + Math.sin(t * 3 + pu.id) * 0.12, -(pu.d - game.distance));
+        d.rotation.set(0, t * 2.6 + pu.id, 0);
+        d.scale.setScalar(1.6);
+        d.updateMatrix();
+        mesh.setMatrixAt(n++, d.matrix);
+        if (hm && kind === "magnet" && nHalo < MAX_POWER) {
+          d.scale.setScalar(1.15 + Math.sin(t * 5 + pu.id) * 0.1);
+          d.updateMatrix();
+          hm.setMatrixAt(nHalo, d.matrix);
+          const c = POWER_GLOW[kind];
+          hm.setColorAt(nHalo++, fx.color.setRGB(c[0], c[1], c[2]));
+        }
+      }
+      mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (hm) {
+      hm.count = nHalo;
+      hm.instanceMatrix.needsUpdate = true;
+      if (hm.instanceColor) hm.instanceColor.needsUpdate = true;
+    }
+
+    // 6. Sparkles and bubbles
+    const fdt = live ? dt : 0;
+    if (live && game.phase === "running" && t - fx.trailAt > 0.045) {
+      fx.trailAt = t;
+      emit(FOAM, game.x + (Math.random() - 0.5) * 0.3, game.y + (Math.random() - 0.5) * 0.3, 0.7,
+        (Math.random() - 0.5) * 0.6, 0.5 + Math.random() * 0.7, -4, 0.4, 0.04 + Math.random() * 0.05);
+    }
+    // A separate pool of transparent rising bubbles follows the player's tail.
+    if (live && game.phase === "running" && t - trail.at > 0.07) {
+      trail.at = t;
+      const i = trail.next; trail.next = (i + 1) % 48;
+      trail.born[i] = t;
+      trail.positions.set([game.x + Math.sin(i * 3.7) * 0.2, game.y, 0.9], i * 3);
+    }
+    for (let i = 0; i < 48; i++) {
+      if (t - (trail.born[i] ?? -100) > 1.4) { trail.positions[i * 3 + 1] = 1000; continue; }
+      trail.positions[i * 3 + 1] = (trail.positions[i * 3 + 1] ?? 0) + fdt * 1.1;
+      trail.positions[i * 3 + 2] = (trail.positions[i * 3 + 2] ?? 0) + fdt * (speed * 0.5 + 1);
+    }
+    trail.geo.getAttribute("position").needsUpdate = true;
+    // Water-wake ribbon: a soft strip that follows the path the swimmer just took.
+    const running = live && game.phase === "running";
+    wake.show += ((running ? 1 : 0) - wake.show) * (1 - Math.exp(-6 * dt));
+    if (running) {
+      wake.acc += dt;
+      while (wake.acc > WAKE_STEP) {
+        wake.acc -= WAKE_STEP;
+        wake.x.copyWithin(1, 0, WAKE_ROWS - 1);
+        wake.y.copyWithin(1, 0, WAKE_ROWS - 1);
+      }
+    }
+    wake.x[0] = game.x;
+    wake.y[0] = game.y;
+    for (let i = 0; i < WAKE_ROWS; i++) {
+      const f = i / (WAKE_ROWS - 1);
+      const wx = wake.x[i] ?? 0, wy = (wake.y[i] ?? 0) - 0.04 + f * 0.25, wz = 0.8 + i * 0.3;
+      const half = 0.07 + f * 0.34 + Math.sin(t * 9 - i * 0.9) * 0.02;
+      const glow = Math.pow(1 - f, 1.4) * Math.min(1, i / 2) * wake.show;
+      for (let k = 0; k < 3; k++) {
+        const at = (i * 3 + k) * 3;
+        wake.positions[at] = wx + (k - 1) * half;
+        wake.positions[at + 1] = wy;
+        wake.positions[at + 2] = wz;
+        const c = k === 1 ? glow : 0;
+        wake.colors[at] = c * 0.55; wake.colors[at + 1] = c * 0.95; wake.colors[at + 2] = c;
+      }
+    }
+    wake.geo.getAttribute("position").needsUpdate = true;
+    wake.geo.getAttribute("color").needsUpdate = true;
+    const fm = fxMesh.current;
+    if (fm) {
+      for (let i = 0; i < MAX_FX; i++) {
+        const k = i * 3;
+        const life = Math.max(0, (fx.life[i] ?? 0) - fdt);
+        fx.life[i] = life;
+        fx.p[k] = (fx.p[k] ?? 0) + (fx.v[k] ?? 0) * fdt;
+        fx.p[k + 1] = (fx.p[k + 1] ?? 0) + (fx.v[k + 1] ?? 0) * fdt;
+        fx.p[k + 2] = (fx.p[k + 2] ?? 0) + ((fx.v[k + 2] ?? 0) + speed) * fdt;
+        const f = life > 0 ? life / (fx.span[i] || 1) : 0;
+        d.position.set(fx.p[k] ?? 0, fx.p[k + 1] ?? 0, fx.p[k + 2] ?? 0);
+        d.rotation.set(0, 0, 0);
+        d.scale.setScalar((fx.size[i] ?? 0) * Math.sin(f * Math.PI * 0.5 + 0.0001) * (f > 0 ? 1 : 0));
+        d.updateMatrix();
+        fm.setMatrixAt(i, d.matrix);
+      }
+      fm.instanceMatrix.needsUpdate = true;
+    }
+
+    // 7. Camera
+    const cam = state.camera as THREE.PerspectiveCamera;
+    const portrait = state.size.width < state.size.height;
+    const rush = game.phase === "running" ? THREE.MathUtils.clamp((game.speed - START_SPEED) / (MAX_SPEED - START_SPEED), 0, 1) : 0;
+    r.kick += (rush * SPEED_FOV - r.kick) * (1 - Math.exp(-2 * dt));
+    const fov = (portrait ? 74 : 58) + r.kick;
+    if (Math.abs(cam.fov - fov) > 0.02) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
+    if (game.phase === "menu") {
+      r.pos.set(portrait ? 1.9 : 2.7, 1.9, portrait ? -4.4 : -3.5);
+      r.want.set(0, u.shopOpen ? (portrait ? 0.1 : 0.55) : 1.15, 0.9);
+    } else {
+      // With the shark right behind, rise and pull back so it never hides the swimmer.
+      const lift = game.phase === "running" ? THREE.MathUtils.clamp((SHARK_LIFT_GAP - game.sharkGap) / 2.4, 0, 1) : 0;
+      r.pos.set(game.x * 0.55, (portrait ? 5.6 : 4.3) + lift * 1.7, (portrait ? 10.2 : 7.6) + lift * 1.4);
+      r.want.set(game.x * 0.45, 1.4, -9);
+    }
+    const k = r.frames < 2 ? 1 : 1 - Math.exp(-4 * dt);
+    r.cam.lerp(r.pos, k);
+    r.shake *= Math.exp(-6 * dt);
+    cam.position.set(
+      r.cam.x + Math.sin(t * 61) * r.shake * 0.35,
+      r.cam.y + Math.sin(t * 47) * r.shake * 0.3,
+      r.cam.z,
+    );
+    r.look.lerp(r.want, k);
+    cam.lookAt(r.look);
+
+    // 8. Ready signal, after everything has been drawn once (shaders compiled).
+    r.frames++;
+    if (r.frames === 2) state.gl.compile(state.scene, cam);
+    if (r.frames === 4) onReady();
+  });
+
+  return (
+    <>
+      <fogExp2 attach="fog" args={[FOG_COLOR, 0.012]} />
+      <Environment resolution={64} frames={1} environmentIntensity={0.4}>
+        <color attach="background" args={["#2a9cc4"]} />
+        <Lightformer intensity={2} color="#c9f6ff" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} />
+        <Lightformer intensity={1.3} color="#9ed9e8" position={[-6, 1, 0]} rotation-y={Math.PI / 2} scale={[14, 5, 1]} />
+        <Lightformer intensity={1.3} color="#9ed9e8" position={[6, 1, 0]} rotation-y={-Math.PI / 2} scale={[14, 5, 1]} />
+        <Lightformer intensity={0.9} color="#efe0ae" position={[0, -5, 0]} rotation-x={-Math.PI / 2} scale={[14, 14, 1]} />
+      </Environment>
+      <directionalLight
+        ref={sun}
+        position={[9, 26, -14]}
+        intensity={2.35}
+        color="#fff0ce"
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-normalBias={0.05}
+        shadow-camera-left={-46}
+        shadow-camera-right={46}
+        shadow-camera-top={16}
+        shadow-camera-bottom={-16}
+        shadow-camera-near={1}
+        shadow-camera-far={60}
+      />
+
+      {/* Cool back light, so swimmers and reef get a bright edge. */}
+      <directionalLight position={[-4, 7, -24]} intensity={0.5} color="#b9edff" />
+
+      <World api={world} />
+      <Player innerRef={player} />
+      <Shark ref={shark} />
+
+      <instancedMesh ref={low} args={[geos.low, mats.low, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
+      <instancedMesh ref={high} args={[geos.high, mats.high, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
+      <instancedMesh ref={full} args={[geos.full, mats.full, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
+      <instancedMesh ref={puffer} args={[geos.puffer, mats.puffer, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
+      <instancedMesh ref={jelly} args={[geos.jelly, mats.jelly, MAX_OBSTACLES]} frustumCulled={false} />
+      <instancedMesh ref={pearls} args={[undefined, mats.pearl, MAX_PEARLS]} frustumCulled={false}>
+        <sphereGeometry args={[0.27, 20, 14]} />
+      </instancedMesh>
+      <instancedMesh ref={aura} args={[undefined, undefined, MAX_PEARLS]} frustumCulled={false}>
+        <sphereGeometry args={[0.46, 12, 8]} />
+        <meshBasicMaterial color="#ff7ab8" transparent opacity={0.16} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+      </instancedMesh>
+      <instancedMesh ref={magnetMesh} args={[powerGeos.magnet, undefined, MAX_POWER]} frustumCulled={false} receiveShadow>
+        <meshStandardMaterial vertexColors roughness={0.3} metalness={0.2} />
+      </instancedMesh>
+      <instancedMesh ref={shieldMesh} args={[powerGeos.shield, undefined, MAX_POWER]} frustumCulled={false} receiveShadow>
+        <meshPhysicalMaterial vertexColors transparent opacity={0.8} roughness={0.05} metalness={0.15} clearcoat={1} depthWrite={false}
+          customProgramCacheKey={() => "pickup-bubble-rim"}
+          onBeforeCompile={(shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+              float bubbleEdge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5);
+              diffuseColor.a *= 0.2 + bubbleEdge * 0.8;
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 1.0, 1.0), bubbleEdge * 0.7);
+            `);
+          }} />
+      </instancedMesh>
+      <instancedMesh ref={doubleMesh} args={[powerGeos.double, undefined, MAX_POWER]} frustumCulled={false} receiveShadow>
+        <meshStandardMaterial vertexColors roughness={0.32} metalness={0.2} />
+      </instancedMesh>
+      <instancedMesh ref={halo} args={[undefined, undefined, MAX_POWER]} frustumCulled={false}>
+        <sphereGeometry args={[0.78, 20, 14]} />
+        <meshBasicMaterial transparent opacity={0.2} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+      </instancedMesh>
+      {/* The bubble shield around the swimmer. */}
+      <mesh ref={bubble} scale={0.001}>
+        <sphereGeometry args={[1, 28, 18]} />
+        <meshBasicMaterial color="#7fe9ff" transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+      </mesh>
+      <points name="player-bubble-trail" geometry={trail.geo} frustumCulled={false}>
+        <pointsMaterial map={trail.map} color="#c8f8ff" size={0.2} transparent opacity={0.75} depthWrite={false} />
+      </points>
+      <mesh name="player-wake" geometry={wake.geo} frustumCulled={false}>
+        <meshBasicMaterial vertexColors transparent opacity={0.55} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} depthWrite={false} fog={false} />
+      </mesh>
+      <instancedMesh ref={fxMesh} args={[undefined, undefined, MAX_FX]} frustumCulled={false}>
+        <sphereGeometry args={[1, 8, 6]} />
+        <meshBasicMaterial transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+      </instancedMesh>
+
+      <EffectComposer>
+        <Bloom mipmapBlur luminanceThreshold={1} intensity={0.45} />
+        <HueSaturation saturation={0.14} />
+        <BrightnessContrast brightness={0} contrast={0.2} />
+        <Vignette darkness={0.18} offset={0.3} />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      </EffectComposer>
+    </>
+  );
+}
