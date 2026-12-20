@@ -645,7 +645,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
   return (
     <>
       <color attach="background" args={[FOG_COLOR]} />
-      <fog attach="fog" args={[FOG_COLOR, 35, 115]} />
+      <fog attach="fog" args={[FOG_COLOR, 48, 130]} />
       <hemisphereLight args={["#7ee8f2", "#1a6e8a", 0.55]} />
       <Environment resolution={64} frames={2} environmentIntensity={0.4}>
         <color attach="background" args={[FOG_COLOR]} />
