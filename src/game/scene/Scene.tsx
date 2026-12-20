@@ -724,13 +724,13 @@ export function Scene({ onReady }: { onReady: () => void }) {
         <meshBasicMaterial transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
       </instancedMesh>
 
-      <EffectComposer multisampling={0}>
+      {!(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) && <EffectComposer multisampling={0}>
         <Bloom mipmapBlur luminanceThreshold={1} intensity={0.45} />
         <HueSaturation saturation={0.14} />
         <BrightnessContrast brightness={0} contrast={0.2} />
         <Vignette darkness={0.18} offset={0.3} />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      </EffectComposer>
+      </EffectComposer>}
     </>
   );
 }
