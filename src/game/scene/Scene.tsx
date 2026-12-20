@@ -733,13 +733,3 @@ export function Scene({ onReady }: { onReady: () => void }) {
   );
 }
 
-// Ensure all meshes receive fog.
-useLayoutEffect(() => {
-  const scene = player.current?.parent;
-  if (!scene) return;
-  scene.traverse((node) => {
-    if (node instanceof THREE.Mesh) {
-      node.material.fog = true;
-    }
-  });
-}, []);
