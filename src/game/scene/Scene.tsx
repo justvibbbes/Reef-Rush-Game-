@@ -371,7 +371,12 @@ export function Scene({ onReady }: { onReady: () => void }) {
           burst(PEARL_PINK, 7, game.x, game.y + 0.1, 3.6, 0.42, 0.09);
         }
         if (e === "stumble") {
-          sfx.stumble();
+          const hitLook = game.lastHit ? lookOf(game.lastHit) : "low";
+        if (hitLook === "full") sfx.anchorClang();
+        else if (hitLook === "puffer") sfx.pufferDeflate();
+        else if (hitLook === "jelly") sfx.jellySting();
+        else sfx.boxBreak();
+        sfx.stumble();
           r.shake = 0.32;
           burst(DEBRIS, 24, game.x, game.y, 5.5, 0.75, 0.13);
           setDanger(true);
@@ -383,14 +388,24 @@ export function Scene({ onReady }: { onReady: () => void }) {
           powerStarted(e);
         }
         if (e === "shieldPop") {
-          sfx.pop();
+          const hitLook = game.lastHit ? lookOf(game.lastHit) : "low";
+        if (hitLook === "full") sfx.anchorClang();
+        else if (hitLook === "puffer") sfx.pufferDeflate();
+        else if (hitLook === "jelly") sfx.jellySting();
+        else sfx.boxBreak();
+        sfx.pop();
           r.shake = 0.2;
           burst(POWER_GLOW.shield, 28, game.x, game.y, 6, 0.7, 0.12);
           powersChanged();
         }
         if (e === "powerEnd") powersChanged();
         if (e === "crash") {
-          sfx.crash();
+          const hitLook = game.lastHit ? lookOf(game.lastHit) : "low";
+        if (hitLook === "full") sfx.anchorClang();
+        else if (hitLook === "puffer") sfx.pufferDeflate();
+        else if (hitLook === "jelly") sfx.jellySting();
+        else sfx.boxBreak();
+        sfx.crash();
           r.shake = 0.6;
           burst(FOAM, 34, game.x, game.y, 6.5, 1.1, 0.16);
           finishRun(scoreOf(game), game.pearls);

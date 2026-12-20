@@ -66,6 +66,7 @@ export interface GameState {
   powerUps: PowerUp[];
   rowsToPower: number;
   obstacles: Obstacle[];
+  lastHit?: Obstacle;
   pearlList: Pearl[];
   nextRowAt: number;
   nextId: number;
@@ -300,6 +301,7 @@ export function step(s: GameState, dt: number): GameEvent[] {
     if (Math.abs((C.LANE_X[o.lane] ?? 0) - s.x) > C.HIT_LANE) continue;
     const hit = o.kind === "full" || (o.kind === "low" ? s.y < C.LOW_CLEAR_Y : s.y > C.HIGH_CLEAR_Y);
     if (!hit) continue;
+    s.lastHit = o;
     if (s.powers.shield > 0) {
       // The bubble takes the hit, whatever it was.
       s.powers.shield = 0;

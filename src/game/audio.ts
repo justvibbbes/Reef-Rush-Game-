@@ -157,6 +157,29 @@ function tone(from: number, to: number, dur: number, type: OscillatorType, gain:
   osc.stop(t + dur + 0.02);
 }
 
+function noiseBurst(dur: number, filterFreq: number, filterType: BiquadFilterType, gain: number): void {
+  if (!ctx || !sfxBus || muted || document.hidden || voices >= 12) return;
+  const t = ctx.currentTime;
+  const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const filter = ctx.createBiquadFilter();
+  filter.type = filterType;
+  filter.frequency.setValueAtTime(filterFreq, t);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(filter).connect(g).connect(sfxBus);
+  voices++;
+  effectsPlayed++;
+  src.onended = () => { voices--; src.disconnect(); filter.disconnect(); g.disconnect(); };
+  src.start(t);
+  src.stop(t + dur + 0.02);
+}
+
 export const sfx = {
   pearl: () => { if (!recording("pearl", 0.34, 1.25)) tone(880, 1400, 0.1, "sine", 0.14); },
   lane: () => tone(300, 430, 0.08, "triangle", 0.07),
@@ -169,6 +192,31 @@ export const sfx = {
   },
   stumble: () => { duckMusic(); if (!recording("stumble", 0.42, 0.85)) tone(230, 70, 0.3, "triangle", 0.13); },
   pop: () => { duckMusic(); tone(1000, 180, 0.16, "sine", 0.18); },
+  boxBreak: () => {
+    duckMusic();
+    noiseBurst(0.24, 1400, "bandpass", 0.34);
+    tone(230, 62, 0.16, "square", 0.2);
+    setTimeout(() => { noiseBurst(0.18, 950, "bandpass", 0.25); tone(165, 48, 0.14, "triangle", 0.18); }, 55);
+  },
+  anchorClang: () => {
+    duckMusic();
+    tone(540, 528, 0.55, "triangle", 0.24);
+    tone(812, 804, 0.45, "sine", 0.2);
+    tone(1265, 1250, 0.32, "sine", 0.14);
+    noiseBurst(0.05, 3200, "highpass", 0.22);
+  },
+  pufferDeflate: () => {
+    duckMusic();
+    noiseBurst(0.38, 2200, "bandpass", 0.26);
+    tone(880, 145, 0.36, "sine", 0.22);
+    tone(620, 110, 0.32, "triangle", 0.14);
+  },
+  jellySting: () => {
+    duckMusic();
+    tone(1480, 260, 0.26, "sawtooth", 0.2);
+    tone(980, 190, 0.24, "square", 0.14);
+    noiseBurst(0.16, 3600, "highpass", 0.18);
+  },
   crash: () => {
     duckMusic();
     if (!recording("crash", 0.4, 0.8)) tone(170, 38, 0.55, "triangle", 0.18);
