@@ -594,7 +594,7 @@ export function World({ api }: { api: WorldApi }) {
   }, []);
 
   const mats = useMemo<Mats>(() => {
-    const kelp = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+    const kelp = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: "#1a6e68", emissiveIntensity: 0.35 });
     kelp.onBeforeCompile = (shader) => {
       shader.uniforms["uTime"] = shared.time;
       shader.vertexShader =
