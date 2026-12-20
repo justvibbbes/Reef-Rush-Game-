@@ -621,7 +621,7 @@ export function World({ api }: { api: WorldApi }) {
     const pos = g.getAttribute("position");
     const top = new THREE.Color("#75d7df");
     const mid = new THREE.Color(FOG_COLOR);
-    const low = new THREE.Color("#064a66");
+    const low = new THREE.Color(FOG_COLOR);
     const col = new Float32Array(pos.count * 3);
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
