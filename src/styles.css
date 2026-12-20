@@ -129,6 +129,7 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     overscroll-behavior: none;
+    filter: saturate(1.45) contrast(1.16) brightness(0.95);
   }
 }
 
