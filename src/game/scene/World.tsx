@@ -594,7 +594,7 @@ export function World({ api }: { api: WorldApi }) {
   }, []);
 
   const mats = useMemo<Mats>(() => {
-    const kelp = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: "#0f8a6e", emissiveIntensity: 0.45 });
+    const kelp = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: "#14a87e", emissiveIntensity: 0.55 });
     if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) kelp.onBeforeCompile = (shader) => {
       shader.uniforms["uTime"] = shared.time;
       shader.vertexShader =
@@ -608,7 +608,7 @@ export function World({ api }: { api: WorldApi }) {
         );
     };
     return {
-      smooth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, roughnessMap: tex.rough, emissive: "#147a8c", emissiveIntensity: 0.36 }),
+      smooth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, roughnessMap: tex.rough, emissive: "#1b96ad", emissiveIntensity: 0.45 }),
       cliff: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, roughnessMap: tex.rough, emissive: "#18384b", emissiveIntensity: 0.08 }),
       double: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, side: THREE.DoubleSide, emissive: "#1a6880", emissiveIntensity: 0.35 }),
       kelp,

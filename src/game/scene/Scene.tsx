@@ -712,7 +712,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
       {/* The bubble shield around the swimmer. */}
       <mesh ref={bubble} scale={0.001}>
         <sphereGeometry args={[1, 28, 18]} />
-        <meshBasicMaterial color="#7fe9ff" transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+        <meshPhysicalMaterial color="#aeefff" transparent opacity={0.14} roughness={0.05} metalness={0} transmission={0.85} thickness={0.2} ior={1.15} depthWrite={false} fog={false} />
       </mesh>
       <points visible={false} name="player-bubble-trail" geometry={trail.geo} frustumCulled={false}>
         <pointsMaterial map={trail.map} color="#c8f8ff" size={0.2} transparent opacity={0.75} depthWrite={false} />
