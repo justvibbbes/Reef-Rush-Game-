@@ -376,8 +376,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
         else if (hitLook === "puffer") sfx.pufferDeflate();
         else if (hitLook === "jelly") sfx.jellySting();
         else sfx.boxBreak();
-        sfx.stumble();
-          r.shake = 0.32;
+                  r.shake = 0.32;
           burst(DEBRIS, 24, game.x, game.y, 5.5, 0.75, 0.13);
           setDanger(true);
         }
@@ -405,8 +404,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
         else if (hitLook === "puffer") sfx.pufferDeflate();
         else if (hitLook === "jelly") sfx.jellySting();
         else sfx.boxBreak();
-        sfx.crash();
-          r.shake = 0.6;
+                  r.shake = 0.6;
           burst(FOAM, 34, game.x, game.y, 6.5, 1.1, 0.16);
           finishRun(scoreOf(game), game.pearls);
         }
