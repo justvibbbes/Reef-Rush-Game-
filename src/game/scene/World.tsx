@@ -7,7 +7,7 @@ import {
 import { bodyGeo, softFin } from "./sculpt";
 import { Wildlife, type WildlifeApi } from "./Wildlife";
 
-export const FOG_COLOR = "#087f8b";
+export const FOG_COLOR = "#2a9cc4";
 const CHUNK = 70;
 const CHUNKS = 3;
 const SPAN = CHUNK * CHUNKS;
@@ -776,11 +776,11 @@ export function World({ api }: { api: WorldApi }) {
           color="#cfae7e"
           bumpMap={tex.sand}
           bumpScale={0.6}
-          roughness={0.95}
+          roughness={0.99}
           roughnessMap={tex.rough}
           emissive="#9fefff"
           emissiveMap={tex.caustic}
-          emissiveIntensity={0.32}
+          emissiveIntensity={0.2}
         />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 30 - FLOOR_LEN / 2]} receiveShadow>

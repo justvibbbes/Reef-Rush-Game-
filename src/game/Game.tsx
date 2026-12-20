@@ -48,6 +48,7 @@ export default function Game() {
     };
     // Music starts on the first tap or key anywhere, menus included.
     window.addEventListener("pointerdown", unlockAudio, true);
+    window.addEventListener("touchstart", unlockAudio, true);
     window.addEventListener("keydown", unlockAudio, true);
     // Dev-only hooks for checks: see src/game/DEV-HOOKS.md.
     if (import.meta.env.DEV) Object.assign(window, { __reefAudio: audioLevels, __game: game });

@@ -642,9 +642,9 @@ export function Scene({ onReady }: { onReady: () => void }) {
 
   return (
     <>
-      <fogExp2 attach="fog" args={[FOG_COLOR, 0.012]} />
+      <fog attach="fog" args={[FOG_COLOR, 50, 150]} />
       <Environment resolution={64} frames={1} environmentIntensity={0.4}>
-        <color attach="background" args={["#2a9cc4"]} />
+        <color attach="background" args={[FOG_COLOR]} />
         <Lightformer intensity={2} color="#c9f6ff" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} />
         <Lightformer intensity={1.3} color="#9ed9e8" position={[-6, 1, 0]} rotation-y={Math.PI / 2} scale={[14, 5, 1]} />
         <Lightformer intensity={1.3} color="#9ed9e8" position={[6, 1, 0]} rotation-y={-Math.PI / 2} scale={[14, 5, 1]} />
@@ -653,7 +653,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
       <directionalLight
         ref={sun}
         position={[9, 26, -14]}
-        intensity={2.35}
+        intensity={1.2}
         color="#fff0ce"
         castShadow
         shadow-mapSize={[2048, 2048]}
@@ -732,3 +732,14 @@ export function Scene({ onReady }: { onReady: () => void }) {
     </>
   );
 }
+
+// Ensure all meshes receive fog.
+useLayoutEffect(() => {
+  const scene = player.current?.parent;
+  if (!scene) return;
+  scene.traverse((node) => {
+    if (node instanceof THREE.Mesh) {
+      node.material.fog = true;
+    }
+  });
+}, []);

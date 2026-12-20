@@ -144,7 +144,7 @@ function spawnRow(s: GameState): void {
     if (kind === "full") fulls++;
     const lane = lanes[i] as number;
     if (kind === "low") lowLane = lane;
-    s.obstacles.push({ id: s.nextId++, kind, lane, d });
+    s.obstacles.push({ id: s.nextId++, kind, lane, d: d + i * 2.5 });
   }
   // A power-up now and then, in a lane this row leaves open.
   s.rowsToPower--;
