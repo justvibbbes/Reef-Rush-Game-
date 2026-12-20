@@ -84,7 +84,7 @@ export default function Game() {
         touch.current = null;
       }}
     >
-      <Canvas shadows dpr={[1, 1.5]} gl={{ antialias: true, toneMappingExposure: 1.24 }} camera={{ fov: 58, near: 0.5, far: 300, position: [2.7, 1.9, -3.5] }}>
+      <Canvas shadows dpr={[1, 1.5]} gl={{ antialias: true, toneMappingExposure: 0.96 }} camera={{ fov: 58, near: 0.5, far: 300, position: [2.7, 1.9, -3.5] }}>
         <Scene
           onReady={() => {
             if (wrap.current) wrap.current.dataset["sceneReady"] = "1";

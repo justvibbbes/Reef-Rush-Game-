@@ -413,9 +413,10 @@ export function Scene({ onReady }: { onReady: () => void }) {
     const p = player.current;
     if (p) {
       const bob = Math.sin(t * 3) * 0.06;
-      p.position.set(game.x, game.y + bob, 0);
+      p.position.set(game.x + (game.diveAmount > 0.01 ? Math.sin(t * 22) * game.diveAmount * 0.14 : 0), game.y + bob, 0);
       const lean = ((LANE_X[game.lane] ?? 0) - game.x) * 0.28;
-      const shimmy = Math.sin(t * 28) * (Math.min(1, Math.abs(lean) * 3.5) + game.diveAmount * 0.8) * 0.22;
+      const slideRock = game.diveAmount > 0.01 ? Math.sin(t * 22) * game.diveAmount * 0.48 : 0;
+      const shimmy = Math.sin(t * 28) * Math.min(1, Math.abs(lean) * 3.5) * 0.2 + slideRock;
       p.rotation.set(THREE.MathUtils.clamp(game.vy * 0.05 - game.diveAmount * 0.15, -0.6, 0.6), -lean * 0.6, -lean);
       const thrust = game.phase === "running" ? THREE.MathUtils.clamp(Math.abs(game.vy) * 0.014 + Math.abs(lean) * 0.1, 0, 0.15) : 0;
       const dive = game.phase === "running" ? game.diveAmount : 0;
@@ -645,7 +646,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
     <>
       <color attach="background" args={[FOG_COLOR]} />
       <fog attach="fog" args={[FOG_COLOR, 35, 115]} />
-      <hemisphereLight args={["#7ee8f2", "#1a6e8a", 1.1]} />
+      <hemisphereLight args={["#7ee8f2", "#1a6e8a", 0.55]} />
       <Environment resolution={64} frames={2} environmentIntensity={0.4}>
         <color attach="background" args={[FOG_COLOR]} />
         <Lightformer intensity={2} color="#c9f6ff" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} />
@@ -684,7 +685,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
       <instancedMesh ref={pearls} args={[undefined, mats.pearl, MAX_PEARLS]} frustumCulled={false}>
         <sphereGeometry args={[0.27, 20, 14]} />
       </instancedMesh>
-      <instancedMesh ref={aura} args={[undefined, undefined, MAX_PEARLS]} frustumCulled={false}>
+      <instancedMesh visible={false} ref={aura} args={[undefined, undefined, MAX_PEARLS]} frustumCulled={false}>
         <sphereGeometry args={[0.46, 12, 8]} />
         <meshBasicMaterial color="#ff7ab8" transparent opacity={0.16} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
       </instancedMesh>
@@ -712,7 +713,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
       {/* The bubble shield around the swimmer. */}
       <mesh ref={bubble} scale={0.001}>
         <sphereGeometry args={[1, 28, 18]} />
-        <meshPhysicalMaterial color="#aeefff" transparent opacity={0.14} roughness={0.05} metalness={0} transmission={0.85} thickness={0.2} ior={1.15} depthWrite={false} fog={false} />
+        <meshPhysicalMaterial color="#7fe9ff" transparent opacity={0.75} roughness={0.05} metalness={0.15} clearcoat={1} depthWrite={false} fog={false} customProgramCacheKey={() => "active-bubble-rim"} onBeforeCompile={(shader) => { shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nfloat bubbleEdge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.6);\ndiffuseColor.a *= 0.04 + bubbleEdge * 0.92;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.98, 1.0), bubbleEdge * 0.75);"); }} />
       </mesh>
       <points visible={false} name="player-bubble-trail" geometry={trail.geo} frustumCulled={false}>
         <pointsMaterial map={trail.map} color="#c8f8ff" size={0.2} transparent opacity={0.75} depthWrite={false} />

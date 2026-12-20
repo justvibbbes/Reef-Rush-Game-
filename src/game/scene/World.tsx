@@ -7,7 +7,7 @@ import {
 import { bodyGeo, softFin } from "./sculpt";
 import { Wildlife, type WildlifeApi } from "./Wildlife";
 
-export const FOG_COLOR = "#2a9cc4";
+export const FOG_COLOR = "#1b8eb8";
 const CHUNK = 70;
 const CHUNKS = 3;
 const SPAN = CHUNK * CHUNKS;
