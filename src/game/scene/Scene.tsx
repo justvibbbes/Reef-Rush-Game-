@@ -713,10 +713,10 @@ export function Scene({ onReady }: { onReady: () => void }) {
         <sphereGeometry args={[1, 28, 18]} />
         <meshBasicMaterial color="#7fe9ff" transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
       </mesh>
-      <points name="player-bubble-trail" geometry={trail.geo} frustumCulled={false}>
+      <points visible={false} name="player-bubble-trail" geometry={trail.geo} frustumCulled={false}>
         <pointsMaterial map={trail.map} color="#c8f8ff" size={0.2} transparent opacity={0.75} depthWrite={false} />
       </points>
-      <mesh name="player-wake" geometry={wake.geo} frustumCulled={false}>
+      <mesh visible={false} name="player-wake" geometry={wake.geo} frustumCulled={false}>
         <meshBasicMaterial vertexColors transparent opacity={0.55} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} depthWrite={false} fog={false} />
       </mesh>
       <instancedMesh ref={fxMesh} args={[undefined, undefined, MAX_FX]} frustumCulled={false}>
