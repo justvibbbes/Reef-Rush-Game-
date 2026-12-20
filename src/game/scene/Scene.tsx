@@ -644,7 +644,8 @@ export function Scene({ onReady }: { onReady: () => void }) {
     <>
       <color attach="background" args={[FOG_COLOR]} />
       <fog attach="fog" args={[FOG_COLOR, 35, 115]} />
-      <Environment resolution={64} frames={1} environmentIntensity={0.4}>
+      <hemisphereLight args={["#7ee8f2", "#1a6e8a", 1.1]} />
+      <Environment resolution={64} frames={2} environmentIntensity={0.4}>
         <color attach="background" args={[FOG_COLOR]} />
         <Lightformer intensity={2} color="#c9f6ff" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} />
         <Lightformer intensity={1.3} color="#9ed9e8" position={[-6, 1, 0]} rotation-y={Math.PI / 2} scale={[14, 5, 1]} />

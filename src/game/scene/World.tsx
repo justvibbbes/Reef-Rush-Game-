@@ -608,9 +608,9 @@ export function World({ api }: { api: WorldApi }) {
         );
     };
     return {
-      smooth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, roughnessMap: tex.rough }),
+      smooth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, roughnessMap: tex.rough, emissive: "#1a6880", emissiveIntensity: 0.28 }),
       cliff: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, roughnessMap: tex.rough, emissive: "#18384b", emissiveIntensity: 0.08 }),
-      double: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, side: THREE.DoubleSide }),
+      double: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, side: THREE.DoubleSide, emissive: "#1a6880", emissiveIntensity: 0.35 }),
       kelp,
       glow: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.15, emissive: "#76f6d8", emissiveIntensity: 1.5 }),
     };
