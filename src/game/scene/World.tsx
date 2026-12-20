@@ -780,7 +780,7 @@ export function World({ api }: { api: WorldApi }) {
           roughnessMap={tex.rough}
           emissive="#9fefff"
           emissiveMap={tex.caustic}
-          emissiveIntensity={0.2}
+          emissiveIntensity={0.07}
         />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 30 - FLOOR_LEN / 2]} receiveShadow>
@@ -793,7 +793,7 @@ export function World({ api }: { api: WorldApi }) {
           roughnessMap={tex.rough}
           emissive="#9fefff"
           emissiveMap={tex.pathCaustic}
-          emissiveIntensity={0.3}
+          emissiveIntensity={0.11}
           polygonOffset
           polygonOffsetFactor={-1}
           polygonOffsetUnits={-1}

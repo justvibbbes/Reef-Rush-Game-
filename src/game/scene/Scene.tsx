@@ -414,7 +414,8 @@ export function Scene({ onReady }: { onReady: () => void }) {
     if (p) {
       const bob = Math.sin(t * 3) * 0.06;
       p.position.set(game.x, game.y + bob, 0);
-      const lean = ((LANE_X[game.lane] ?? 0) - game.x) * 0.18;
+      const lean = ((LANE_X[game.lane] ?? 0) - game.x) * 0.28;
+      const shimmy = Math.sin(t * 28) * (Math.min(1, Math.abs(lean) * 3.5) + game.diveAmount * 0.8) * 0.22;
       p.rotation.set(THREE.MathUtils.clamp(game.vy * 0.05 - game.diveAmount * 0.15, -0.6, 0.6), -lean * 0.6, -lean);
       const thrust = game.phase === "running" ? THREE.MathUtils.clamp(Math.abs(game.vy) * 0.014 + Math.abs(lean) * 0.1, 0, 0.15) : 0;
       const dive = game.phase === "running" ? game.diveAmount : 0;
