@@ -11,12 +11,10 @@ function PrivacyPage() {
         <h1 style={{ color: "#47B5FF", marginTop: 0 }}>Privacy Policy for Tide Rush</h1>
         <p><strong>Effective Date:</strong> December 21, 2026</p>
         <h2>1. Information We Collect</h2>
-        <p>Tide Rush does not require account registration and does not collect, store, or transmit personally identifiable information. High scores, coins, pearls, and unlocked sea creatures are stored locally on your device.</p>
-        <h2>2. In-App Purchases</h2>
-        <p>Optional in-app purchases are processed securely through Apple App Store / RevenueCat. We never receive your payment card or Apple ID billing details.</p>
-        <h2>3. Advertising &amp; Tracking</h2>
-        <p>Tide Rush does not use third-party ad networks and does not track you across apps or websites.</p>
-        <h2>4. Contact Us</h2>
+        <p>Tide Rush does not require account registration and does not collect, store, or transmit personally identifiable information. High scores, pearls, and unlocked sea creatures are stored locally on your device.</p>
+        <h2>2. In-App Purchases &amp; Advertising</h2>
+        <p>Tide Rush does not include real-money in-app purchases, third-party ad networks, or cross-app tracking. All sea creatures are unlocked using pearls earned in-game.</p>
+        <h2>3. Contact Us</h2>
         <p>Questions? Contact us at <a href="mailto:Declan.cranley2000@gmail.com" style={{ color: "#47B5FF" }}>Declan.cranley2000@gmail.com</a>.</p>
         <p style={{ marginTop: 28, fontSize: 14, color: "#A6D1E6" }}><a href="/" style={{ color: "#47B5FF" }}>Back to Game</a> &bull; <a href="/support" style={{ color: "#47B5FF" }}>Support</a></p>
       </div>

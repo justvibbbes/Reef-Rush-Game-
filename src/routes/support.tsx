@@ -13,8 +13,8 @@ function SupportPage() {
         <p><a href="mailto:Declan.cranley2000@gmail.com?subject=Tide%20Rush%20Support" style={{ display: "inline-block", background: "#FF8C00", color: "#fff", fontWeight: 700, textDecoration: "none", padding: "12px 20px", borderRadius: 10 }}>Email Support: Declan.cranley2000@gmail.com</a></p>
         <h2 style={{ color: "#DFF6FF", marginTop: 24 }}>Frequently Asked Questions</h2>
         <p><strong>How do I play Tide Rush?</strong><br />Swipe left or right to switch across three reef lanes, swipe up to jump hazards, and swipe down to dive under obstacles while outswimming the Great White Shark.</p>
-        <p><strong>How do I unlock new sea creatures?</strong><br />Start with 3 free starter fish (Coral, Indigo, Sunny) and unlock 100+ additional ocean creatures in the Character Shop.</p>
-        <p><strong>How do I restore purchases?</strong><br />Open Tide Rush, tap the Character Shop, and select Restore Purchases while signed into the same Apple ID.</p>
+        <p><strong>How do I unlock new sea creatures?</strong><br />Start with 3 free starter fish (Coral, Indigo, and Sunny), collect glowing pearls during your runs and daily goals, and use your pearls in the Character Shop to unlock 100+ additional ocean creatures across 10 categories.</p>
+        <p><strong>How is my progress saved?</strong><br />Your high scores, pearls, and unlocked sea creatures are saved automatically on your device.</p>
         <p style={{ marginTop: 28, fontSize: 14, color: "#A6D1E6" }}><a href="/" style={{ color: "#47B5FF" }}>Back to Game</a> &bull; <a href="/privacy" style={{ color: "#47B5FF" }}>Privacy Policy</a></p>
       </div>
     </div>
