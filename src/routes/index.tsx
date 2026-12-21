@@ -38,6 +38,11 @@ function Index() {
       >
         <Game />
       </Suspense>
+          <footer className="fixed bottom-3 right-3 z-50 flex items-center gap-2 rounded-full bg-black/50 px-3 py-1 text-xs text-white/80 backdrop-blur-sm">
+        <a href="/support.html" className="hover:text-white underline">Support</a>
+        <span>•</span>
+        <a href="/privacy.html" className="hover:text-white underline">Privacy Policy</a>
+      </footer>
     </main>
   );
 }
