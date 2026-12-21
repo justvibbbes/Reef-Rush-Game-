@@ -249,36 +249,36 @@ function useObstacleGeometries() {
     const jelly = merge(jellyParts);
     [low, high, full, puffer, jelly].forEach(surfaceUv);
     
-    // Urchin (low — jump over): cluster of 3 glossy purple/magenta sea urchins with bright spines
-    const cleanPart = (g: THREE.BufferGeometry) => {
-      const ng = g.index ? g.toNonIndexed() : g;
-      if (ng.getAttribute("uv")) ng.deleteAttribute("uv");
-      return ng;
-    };
-
+    // Urchin (low — jump over): deep royal-indigo bodies with vivid hot-magenta & gold spines
     const urchinParts: THREE.BufferGeometry[] = [];
     const urchinCluster: [number, number, number, number][] = [
-      [0, 0.34, 0.08, 0.44],
-      [-0.56, 0.27, -0.05, 0.35],
-      [0.55, 0.28, 0.04, 0.36],
+      [0, 0.36, 0.08, 0.46],
+      [-0.58, 0.28, -0.05, 0.36],
+      [0.56, 0.29, 0.04, 0.37],
     ];
     for (const [ux, uy, uz, ur] of urchinCluster) {
+      // Dark indigo-violet shell base for strong contrast against bright sand
       urchinParts.push(
-        cleanPart(
-          paint(
-            new THREE.SphereGeometry(ur, 16, 12).scale(1.06, 0.82, 1.06).translate(ux, uy, uz),
-            "#3b0764"
-          )
+        paint(
+          new THREE.SphereGeometry(ur, 16, 12).scale(1.08, 0.84, 1.08).translate(ux, uy, uz),
+          "#1e063b"
         )
       );
-      for (let s = 0; s < 30; s++) {
-        const phi = Math.acos(1 - ((s + 0.4) / 30) * 0.88);
+      // Glowing coral-pink mouth ring & spotted tubercles
+      urchinParts.push(
+        paint(
+          new THREE.TorusGeometry(ur * 0.55, 0.032, 8, 16).rotateX(Math.PI / 2).translate(ux, uy + ur * 0.48, uz),
+          "#ff2a85"
+        )
+      );
+      for (let s = 0; s < 32; s++) {
+        const phi = Math.acos(1 - ((s + 0.35) / 32) * 0.88);
         const theta = s * 2.399963;
         const dx = Math.sin(phi) * Math.cos(theta);
         const dy = Math.cos(phi);
         const dz = Math.sin(phi) * Math.sin(theta);
-        const spLen = ur * 0.92;
-        const sp = new THREE.CylinderGeometry(0.008, 0.036, spLen, 6).translate(0, spLen * 0.5, 0);
+        const spLen = ur * 0.98;
+        const sp = new THREE.CylinderGeometry(0.01, 0.042, spLen, 6).translate(0, spLen * 0.5, 0);
         sp.applyQuaternion(
           new THREE.Quaternion().setFromUnitVectors(
             new THREE.Vector3(0, 1, 0),
@@ -286,65 +286,76 @@ function useObstacleGeometries() {
           )
         );
         urchinParts.push(
-          cleanPart(
-            paint(
-              sp.translate(ux + dx * ur * 0.72, uy + dy * ur * 0.65, uz + dz * ur * 0.72),
-              s % 2 === 0 ? "#e879f9" : "#fdf4ff"
-            )
+          paint(
+            sp.translate(ux + dx * ur * 0.72, uy + dy * ur * 0.65, uz + dz * ur * 0.72),
+            s % 3 === 0 ? "#ffb703" : s % 2 === 0 ? "#ff006e" : "#8338ec"
           )
         );
       }
     }
     const urchin = merge(urchinParts);
 
-    // Net (high — dive under): thick suspended rope fishing net with bright orange/white buoys & open seabed gap
+    // Net (high — dive under): heavy driftwood beam, bright red-orange buoys & high-contrast dark navy/amber rope mesh
     const netParts: THREE.BufferGeometry[] = [
-      cleanPart(paint(new THREE.CylinderGeometry(0.065, 0.065, 2.36, 12).rotateZ(Math.PI / 2).translate(0, 2.95, 0), "#92400e")),
-      cleanPart(paint(new THREE.CylinderGeometry(0.055, 0.055, 2.24, 12).rotateZ(Math.PI / 2).translate(0, 1.78, 0), "#b45309")),
+      // Heavy top driftwood support beam & lower weighted rope bar
+      paint(new THREE.CylinderGeometry(0.095, 0.095, 2.38, 12).rotateZ(Math.PI / 2).translate(0, 2.94, 0), "#5c2c0c"),
+      paint(new THREE.CylinderGeometry(0.075, 0.075, 2.26, 12).rotateZ(Math.PI / 2).translate(0, 1.76, 0), "#3b1d08"),
     ];
+    // High-visibility red-orange & navy harbor buoys along the top beam
     for (let b = -2; b <= 2; b++) {
       netParts.push(
-        cleanPart(
-          paint(
-            new THREE.SphereGeometry(0.18, 14, 12).scale(1.35, 0.95, 0.95).translate(b * 0.48, 2.98, 0),
-            b % 2 === 0 ? "#ff5a1f" : "#ffffff"
-          )
+        paint(
+          new THREE.SphereGeometry(0.21, 14, 12).scale(1.3, 0.95, 0.95).translate(b * 0.48, 3.0, 0),
+          b % 2 === 0 ? "#ff3b1f" : "#1d4ed8"
+        )
+      );
+      netParts.push(
+        paint(
+          new THREE.TorusGeometry(0.19, 0.028, 8, 14).rotateY(Math.PI / 2).translate(b * 0.48, 3.0, 0),
+          "#ffb703"
         )
       );
     }
+    // Thick dark-charcoal & golden-hemp knotted net grid so it reads clearly against bright water
     for (let col = -4; col <= 4; col++) {
       netParts.push(
-        cleanPart(paint(new THREE.CylinderGeometry(0.028, 0.028, 1.18, 8).translate(col * 0.25, 2.36, 0), "#fde68a"))
+        paint(
+          new THREE.CylinderGeometry(0.036, 0.036, 1.2, 8).translate(col * 0.25, 2.35, 0),
+          col % 2 === 0 ? "#1e293b" : "#d97706"
+        )
       );
     }
     for (let row = 0; row < 4; row++) {
       netParts.push(
-        cleanPart(
-          paint(
-            new THREE.CylinderGeometry(0.026, 0.026, 2.2, 8).rotateZ(Math.PI / 2).translate(0, 1.96 + row * 0.28, 0),
-            "#fcd34d"
-          )
+        paint(
+          new THREE.CylinderGeometry(0.034, 0.034, 2.22, 8).rotateZ(Math.PI / 2).translate(0, 1.94 + row * 0.28, 0),
+          row % 2 === 0 ? "#1e293b" : "#d97706"
         )
       );
     }
     const net = merge(netParts);
 
-    // Trap (full — switch lanes): slatted wooden lobster trap with rope trim, dark entry tunnels & bright buoys/coral
+    // Trap (full — switch lanes): rich dark mahogany & golden-oak lobster crate with red/blue crab buoys & brass rings
     const trapParts: THREE.BufferGeometry[] = [
-      cleanPart(paint(new THREE.BoxGeometry(1.74, 2.86, 1.24).translate(0, 1.48, 0), "#78350f")),
-      cleanPart(paint(new THREE.BoxGeometry(1.86, 0.18, 1.36).translate(0, 0.14, 0), "#451a03")),
-      cleanPart(paint(new THREE.BoxGeometry(1.86, 0.18, 1.36).translate(0, 1.48, 0), "#451a03")),
-      cleanPart(paint(new THREE.BoxGeometry(1.86, 0.18, 1.36).translate(0, 2.84, 0), "#451a03")),
+      // Deep mahogany inner core
+      paint(new THREE.BoxGeometry(1.72, 2.86, 1.22).translate(0, 1.48, 0), "#3e1c0a"),
+      // Heavy dark-iron / charred-oak corner frames
+      paint(new THREE.BoxGeometry(1.88, 0.2, 1.38).translate(0, 0.14, 0), "#1c1917"),
+      paint(new THREE.BoxGeometry(1.88, 0.2, 1.38).translate(0, 1.48, 0), "#1c1917"),
+      paint(new THREE.BoxGeometry(1.88, 0.2, 1.38).translate(0, 2.84, 0), "#1c1917"),
     ];
+    // Warm golden-teak horizontal slats
     for (const sy of [0.54, 0.96, 1.88, 2.28, 2.62]) {
-      trapParts.push(cleanPart(paint(new THREE.BoxGeometry(1.82, 0.11, 1.32).translate(0, sy, 0), "#b45309")));
+      trapParts.push(paint(new THREE.BoxGeometry(1.84, 0.13, 1.34).translate(0, sy, 0), "#c26d2d"));
     }
+    // Thick brass entry rings & black mesh funnel openings on front & back
     for (const ey of [0.82, 2.14]) {
-      trapParts.push(cleanPart(paint(new THREE.TorusGeometry(0.34, 0.065, 10, 18).translate(0, ey, 0.64), "#fbbf24")));
-      trapParts.push(cleanPart(paint(new THREE.CylinderGeometry(0.28, 0.28, 0.06, 14).rotateX(Math.PI / 2).translate(0, ey, 0.62), "#1c1917")));
+      trapParts.push(paint(new THREE.TorusGeometry(0.35, 0.072, 10, 18).translate(0, ey, 0.65), "#f59e0b"));
+      trapParts.push(paint(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 14).rotateX(Math.PI / 2).translate(0, ey, 0.62), "#090d16"));
     }
-    trapParts.push(cleanPart(paint(new THREE.SphereGeometry(0.22, 12, 10).translate(-0.68, 3.04, 0.28), "#ff5a1f")));
-    trapParts.push(cleanPart(paint(new THREE.SphereGeometry(0.18, 12, 10).translate(0.68, 3.0, -0.22), "#38bdf8")));
+    // Vibrant crimson & cobalt marker floats tied on top
+    trapParts.push(paint(new THREE.SphereGeometry(0.25, 14, 12).translate(-0.66, 3.08, 0.26), "#ef4444"));
+    trapParts.push(paint(new THREE.SphereGeometry(0.21, 14, 12).translate(0.66, 3.04, -0.22), "#0284c7"));
     const trap = merge(trapParts);
 
     return { low, high, full, puffer, jelly, urchin, net, trap };
