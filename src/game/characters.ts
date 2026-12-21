@@ -2,7 +2,7 @@
 
 export const PREMIUM_PRICE = 0.99;
 
-export type CategoryId = "fish" | "turtles" | "jellyfish";
+export type CategoryId = "base" | "fish" | "turtles" | "jellyfish";
 export type CreatureKind = "fish" | "turtle" | "jelly";
 
 export interface CharacterDef {
@@ -18,6 +18,7 @@ export interface CharacterDef {
 }
 
 export const CATEGORIES: { id: CategoryId; label: string }[] = [
+  { id: "base", label: "Base" },
   { id: "fish", label: "Fish" },
   { id: "turtles", label: "Turtles" },
   { id: "jellyfish", label: "Jellyfish" },
@@ -25,9 +26,9 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
 
 export const CHARACTERS: CharacterDef[] = [
   // Fish — the three free base characters
-  { id: "coral", name: "Coral", blurb: "A plucky clownfish who never looks back.", category: "fish", kind: "fish", free: true,
+  { id: "coral", name: "Coral", blurb: "A plucky clownfish who never looks back.", category: "base", kind: "fish", free: true,
     colors: { body: "#ff7a1a", accent: "#ffffff", fin: "#ff9a3c" }, shape: { stripes: 3 } },
-  { id: "indigo", name: "Indigo", blurb: "A cool blue tang with a sunny tail.", category: "fish", kind: "fish", free: true,
+  { id: "indigo", name: "Indigo", blurb: "A cool blue tang with a sunny tail.", category: "base", kind: "fish", free: true,
     colors: { body: "#2a6cf0", accent: "#111a3a", fin: "#ffd43b" }, shape: { stripes: 1, tall: 1.1 } },
 
   // Fish - additional vibrant colorways
@@ -66,7 +67,7 @@ export const CHARACTERS: CharacterDef[] = [
   { id: 'cobalt_j', name: 'Cobalt', blurb: 'An electric sapphire-blue midnight sparkler.', category: 'jellyfish', kind: 'jelly', free: false,
     colors: { body: '#60a5fa', accent: '#dbeafe', fin: '#2563eb' } },
 
-  { id: "sunny", name: "Sunny", blurb: "A bright yellow tang built for speed.", category: "fish", kind: "fish", free: true,
+  { id: "sunny", name: "Sunny", blurb: "A bright yellow tang built for speed.", category: "base", kind: "fish", free: true,
     colors: { body: "#ffd21f", accent: "#fff3a6", fin: "#ffb400" }, shape: { tall: 1.25 } },
   // Fish — premium
   { id: "duchess", name: "Duchess", blurb: "An elegant angelfish with flowing fins.", category: "fish", kind: "fish", free: false,
