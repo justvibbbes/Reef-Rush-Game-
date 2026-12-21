@@ -120,21 +120,36 @@ function fish(def: CharacterDef): Built {
 }
 
 const SPINE: [number, number, number][] = [
-  [0.4, 0.0, 0.15], [0.26, 0.03, 0.18], [0.11, 0.02, 0.205], [-0.04, 0.02, 0.2], [-0.18, 0.05, 0.17],
-  [-0.31, 0.08, 0.14], [-0.42, 0.09, 0.11], [-0.52, 0.06, 0.088], [-0.59, 0.0, 0.07], [-0.61, -0.07, 0.058],
-  [-0.57, -0.13, 0.048], [-0.5, -0.12, 0.04], [-0.48, -0.06, 0.034],
+  [0.44, 0.04, 0.13],
+  [0.31, 0.06, 0.16],
+  [0.14, 0.08, 0.195],
+  [-0.03, 0.07, 0.185],
+  [-0.18, 0.04, 0.155],
+  [-0.31, 0.07, 0.13],
+  [-0.43, 0.09, 0.105],
+  [-0.53, 0.06, 0.082],
+  [-0.60, 0.0, 0.064],
+  [-0.61, -0.07, 0.052],
+  [-0.56, -0.13, 0.042],
+  [-0.49, -0.11, 0.034],
+  [-0.47, -0.05, 0.028],
 ];
 
 function seahorse(def: CharacterDef): Built {
   const p = palette(def);
-  const curve = new THREE.CatmullRomCurve3(SPINE.map(([y, z]) => new THREE.Vector3(0, y, z)));
-  const SEG = 72;
-  const RAD = 12;
+  const tall = def.shape.tall ?? 1.0;
+  const round = def.shape.round ? 1.12 : 1.0;
+  const curve = new THREE.CatmullRomCurve3(
+    SPINE.map(([y, z]) => new THREE.Vector3(0, y * tall, z))
+  );
+  const SEG = 96;
+  const RAD = 20;
   const tube = new THREE.TubeGeometry(curve, SEG, 1, RAD, false);
-  const pos = tube.getAttribute("position");
+  const pos = tube.getAttribute('position');
   const col = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
-  const mid = p.body.clone().lerp(p.accent, 0.3).multiplyScalar(0.9);
+  const mid = p.body.clone().lerp(p.accent, 0.35).multiplyScalar(0.95);
+
   for (let i = 0; i < pos.count; i++) {
     const ring = Math.floor(i / (RAD + 1));
     const u = ring / SEG;
@@ -143,43 +158,99 @@ function seahorse(def: CharacterDef): Built {
     const a = Math.min(SPINE.length - 2, Math.floor(f));
     const ra = SPINE[a]?.[2] ?? 0.1;
     const rb = SPINE[a + 1]?.[2] ?? 0.1;
-    const r = (ra + (rb - ra) * (f - a)) * (1 + 0.1 * Math.sin(ring * 1.57));
+    const ridge = 1 + 0.055 * Math.sin(u * Math.PI * 18);
+    const r = (ra + (rb - ra) * (f - a)) * ridge;
+
     const dx = pos.getX(i) - centre.x;
     const dy = pos.getY(i) - centre.y;
     const dz = pos.getZ(i) - centre.z;
-    pos.setXYZ(i, centre.x + dx * r * 0.85, centre.y + dy * r, centre.z + dz * r);
-    if (dz < -0.45) c.copy(p.accent);
-    else c.copy(Math.sin(ring * 1.57) > 0 ? p.body : mid);
+    pos.setXYZ(
+      i,
+      centre.x + dx * r * 0.84 * round,
+      centre.y + dy * r,
+      centre.z + dz * r * (dz > 0 ? 1.12 * round : 0.96)
+    );
+
+    if (dz > 0.04 && u < 0.62) c.copy(p.accent);
+    else if (Math.sin(u * Math.PI * 18) > 0.35) c.copy(p.body);
+    else c.copy(mid);
     col.set([c.r, c.g, c.b], i * 3);
   }
-  tube.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  const spine = smooth(tube).toNonIndexed();
-  const last = SPINE[SPINE.length - 1] ?? [0, 0, 0.03];
+  tube.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  tube.computeVertexNormals();
+
   const parts: THREE.BufferGeometry[] = [
-    spine,
-    ball(last[2], 0, last[0], last[1], p.body),
-    tint(bodyGeo(() => 1, 0.16, 0.18, 0.2, 20, 20).translate(0, 0.58, -0.07), (_x, y, _z, o) => {
-      o.copy(p.body).lerp(p.belly, clamp01((0.56 - y) * 5));
-    }),
-    solid(new THREE.CylinderGeometry(0.042, 0.06, 0.28, 12).rotateX(Math.PI / 2 - 0.2).translate(0, 0.53, -0.32), p.body),
-    ball(0.05, 0, 0.5, -0.46, p.accent),
-    solid(softFin([[-0.16, 0], [-0.1, 0.12], [0.02, 0.2], [0.14, 0.14], [0.18, 0]], 0.025).rotateX(Math.PI / 2).translate(0, 0.12, 0.17), p.finTip),
-    ...eye(-1, 0.135, 0.62, -0.13, 0.062, { dir: [0.92, 0.1, -0.35] }),
-    ...eye(1, 0.135, 0.62, -0.13, 0.062, { dir: [0.92, 0.1, -0.35] }),
+    tube,
+    ball(0.155 * round, 0, 0.51 * tall, 0.05, p.body),
+    ball(0.115, 0, 0.46 * tall, 0.12, p.body),
+    solid(new THREE.CylinderGeometry(0.038, 0.068, 0.29, 16).rotateX(Math.PI / 2.08).translate(0, 0.505 * tall, 0.26), p.body),
+    solid(new THREE.TorusGeometry(0.041, 0.014, 10, 18).translate(0, 0.495 * tall, 0.405), p.accent),
+    ...[0.24, 0.12, 0.0, -0.12, -0.24].map((by, idx) =>
+      solid(
+        new THREE.TorusGeometry((0.155 - idx * 0.014) * round, 0.018, 10, 22, Math.PI * 1.15)
+          .rotateY(-Math.PI / 2)
+          .rotateX(0.18)
+          .translate(0, by * tall, 0.095 - idx * 0.008),
+        p.accent
+      )
+    ),
+    solid(
+      softFin(
+        [
+          [-0.22 * tall, 0.0],
+          [-0.14 * tall, 0.24],
+          [-0.02 * tall, 0.29],
+          [0.10 * tall, 0.27],
+          [0.20 * tall, 0.21],
+          [0.26 * tall, 0.08],
+        ],
+        0.022
+      )
+        .rotateX(Math.PI / 2)
+        .translate(0, 0.04 * tall, -0.165),
+      p.finTip
+    ),
+    ...eye(-1, 0.125 * round, 0.545 * tall, 0.145, 0.064, { dir: [0.92, 0.1, -0.35] }),
+    ...eye(1, 0.125 * round, 0.545 * tall, 0.145, 0.064, { dir: [0.92, 0.1, -0.35] }),
   ];
-  [-0.08, 0, 0.08].forEach((z) => {
-    parts.push(solid(new THREE.ConeGeometry(0.04, 0.15, 8).translate(0, 0.79 - Math.abs(z) * 0.5, -0.05 + z), p.fin));
-    parts.push(ball(0.03, 0, 0.87 - Math.abs(z) * 0.5, -0.05 + z, p.finTip));
+
+  [-0.085, -0.042, 0, 0.042, 0.085].forEach((z, idx) => {
+    const h = idx === 2 ? 0.16 : idx === 1 || idx === 3 ? 0.135 : 0.11;
+    parts.push(
+      solid(
+        new THREE.ConeGeometry(0.036, h, 10)
+          .rotateX(-z * 2.2)
+          .translate(0, (0.68 - Math.abs(z) * 0.35) * tall, 0.02 + z),
+        idx % 2 === 0 ? p.fin : p.finTip
+      )
+    );
   });
+
   for (const s of [-1, 1]) {
-    parts.push(solid(softFin([[0, 0], [0.04, 0.1], [0.12, 0.13], [0.14, 0.04]], 0.015).rotateZ(-s * 1.3).translate(s * 0.13, 0.5, 0.02), p.finTip));
+    parts.push(
+      solid(
+        softFin(
+          [
+            [0, 0],
+            [0.05, 0.16],
+            [0.15, 0.19],
+            [0.18, 0.06],
+            [0.10, -0.02],
+          ],
+          0.016
+        )
+          .rotateZ(-s * 1.25)
+          .rotateY(s * 0.25)
+          .translate(s * 0.125 * round, 0.50 * tall, -0.01),
+        p.finTip
+      )
+    );
   }
+
   return {
     geo: merge(parts),
-    look: { wave: [0.07, 3, 20], range: [0.14, 0.38, 0.12], flap: [1.6, 16, 0.13] },
-    scale: 1.2,
-    position: [0, 0.08, 0],
-    rotation: [-0.28, 0, 0],
+    look: { wave: [0.065, 3.2, 18], range: [0.16, 0.36, 0.13], flap: [14.0, 20, 0.16] },
+    scale: 1.22,
   };
 }
 
