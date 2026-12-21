@@ -37,7 +37,7 @@ const AURA_RANGE = 70;
 type Look = "low" | "chest" | "high" | "full" | "net" | "puffer" | "jelly";
 const LOOKS: readonly Look[] = ["low", "chest", "high", "full", "net", "puffer", "jelly"];
 const lookOf = (o: Obstacle): Look =>
-  o.kind === "low" && o.id % 3 === 1 ? "puffer" : o.kind === "low" && o.id % 3 === 0 ? "chest" : o.kind === "high" && o.id % 2 === 0 ? "jelly" : o.kind;
+  o.kind === "low" && o.id % 3 === 1 ? "puffer" : o.kind === "low" && o.id % 3 === 0 ? "chest" : o.kind === "high" && o.id % 2 === 0 ? "jelly" : o.kind === "full" && o.id % 2 === 1 ? "net" : o.kind;
 const POWER_GLOW: Record<PowerKind, [number, number, number]> = {
   magnet: [1, 0.25, 0.3],
   shield: [0.25, 0.85, 1],
