@@ -105,43 +105,96 @@ function useObstacleGeometries() {
     }
     for (const x of [-1.04, 1.04]) for (const y of [0.12, 1.38]) crateParts.push(paint(new THREE.BoxGeometry(0.1, 0.19, 1.45).translate(x, y, 0), "#9b6944"));
     const low = merge(crateParts);
-  // Pirate treasure chest: rich mahogany wood planks, arched slatted lid, gleaming gold bands, lock & gold doubloons
-  const chestWood = "#7a3b18";
-  const chestPlank = "#9c4d21";
-  const chestDark = "#4a200b";
-  const chestGold = "#ffc300";
-  const chestGoldBright = "#ffe047";
-  const chestGem = "#00e5ff";
+  // Pirate treasure chest: smooth arched barrel lid, beveled mahogany planks, gleaming gold bands, keyhole & glowing treasure
+  const chestWood = "#85411c";
+  const chestPlank = "#a85626";
+  const chestDark = "#3b1707";
+  const chestGold = "#ffbe0b";
+  const chestGoldBright = "#ffe66d";
+  const chestGem = "#00f5d4";
+
+  // Helper to build a smooth curved barrel-vault arch using 9 angled segments (all non-indexed BoxGeometry so vertexColors merge cleanly)
+  const archSegments = 9;
+  const archRadius = 0.68;
+  const archPieces: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < archSegments; i++) {
+    const a0 = (i / archSegments) * Math.PI;
+    const a1 = ((i + 1) / archSegments) * Math.PI;
+    const mid = (a0 + a1) * 0.5;
+    const segThick = 0.14;
+    const segArc = archRadius * (a1 - a0) + 0.03;
+    const cy = 0.78 + Math.sin(mid) * (archRadius - segThick * 0.45);
+    const cz = Math.cos(mid) * (archRadius - segThick * 0.45);
+    const rotX = -(mid - Math.PI / 2);
+    const tone = i % 2 === 0 ? chestPlank : chestWood;
+    archPieces.push(
+      paint(new THREE.BoxGeometry(2.08, segThick, segArc).rotateX(rotX).translate(0, cy, cz), tone)
+    );
+    // Gold iron-work straps curving smoothly over the barrel lid
+    for (const gx of [-0.94, 0, 0.94]) {
+      const gcy = 0.78 + Math.sin(mid) * (archRadius + 0.015);
+      const gcz = Math.cos(mid) * (archRadius + 0.015);
+      archPieces.push(
+        paint(new THREE.BoxGeometry(0.14, 0.06, segArc + 0.02).rotateX(rotX).translate(gx, gcy, gcz), i === 4 ? chestGoldBright : chestGold)
+      );
+    }
+  }
+
+  // Semicircular wooden side end-caps for the arched lid
+  const lidCaps: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 6; i++) {
+    const t = (i + 0.5) / 6;
+    const h = 0.12;
+    const w = 2 * Math.sqrt(Math.max(0.02, archRadius * archRadius - Math.pow(t * archRadius, 2)));
+    for (const sx of [-1.02, 1.02]) {
+      lidCaps.push(
+        paint(new THREE.BoxGeometry(0.08, h, w * 0.98).translate(sx, 0.78 + t * archRadius * 0.95, 0), chestDark)
+      );
+    }
+  }
+
   const chestParts: THREE.BufferGeometry[] = [
-    paint(new THREE.BoxGeometry(2.06, 0.78, 1.32).translate(0, 0.39, 0), chestDark),
+    // Deep recessed interior shadow core
+    paint(new THREE.BoxGeometry(2.02, 0.78, 1.28).translate(0, 0.39, 0), chestDark),
+    // Layered beveled mahogany planks (front & back)
     ...[0.15, 0.39, 0.63].flatMap((py, idx) => [
-      paint(new THREE.BoxGeometry(2.12, 0.21, 0.08).translate(0, py, 0.67), idx % 2 === 0 ? chestWood : chestPlank),
-      paint(new THREE.BoxGeometry(2.12, 0.21, 0.08).translate(0, py, -0.67), idx % 2 === 0 ? chestWood : chestPlank),
+      paint(new THREE.BoxGeometry(2.10, 0.20, 0.09).translate(0, py, 0.66), idx % 2 === 0 ? chestWood : chestPlank),
+      paint(new THREE.BoxGeometry(2.10, 0.20, 0.09).translate(0, py, -0.66), idx % 2 === 0 ? chestWood : chestPlank),
     ]),
-    ...[-1.04, 1.04].map((sx) =>
-      paint(new THREE.BoxGeometry(0.08, 0.78, 1.36).translate(sx, 0.39, 0), chestWood)
+    // Side mahogany panels
+    ...[-1.03, 1.03].map((sx) =>
+      paint(new THREE.BoxGeometry(0.09, 0.78, 1.34).translate(sx, 0.39, 0), chestWood)
     ),
-    paint(new THREE.BoxGeometry(2.12, 0.22, 1.36).translate(0, 0.89, 0), chestPlank),
-    paint(new THREE.BoxGeometry(2.12, 0.22, 1.12).translate(0, 1.08, 0), chestWood),
-    paint(new THREE.BoxGeometry(2.12, 0.18, 0.76).translate(0, 1.24, 0), chestPlank),
-    paint(new THREE.BoxGeometry(2.22, 0.11, 1.46).translate(0, 0.78, 0), chestGold),
+    ...archPieces,
+    ...lidCaps,
+    // Heavy gold lid rim & reinforced base frame
+    paint(new THREE.BoxGeometry(2.22, 0.10, 1.46).translate(0, 0.78, 0), chestGoldBright),
     paint(new THREE.BoxGeometry(2.22, 0.10, 1.46).translate(0, 0.05, 0), chestGold),
-    ...[-0.92, 0, 0.92].flatMap((gx) => [
-      paint(new THREE.BoxGeometry(0.15, 0.82, 1.48).translate(gx, 0.41, 0), chestGold),
-      paint(new THREE.BoxGeometry(0.15, 0.24, 1.44).translate(gx, 0.89, 0), chestGold),
-      paint(new THREE.BoxGeometry(0.15, 0.24, 1.20).translate(gx, 1.08, 0), chestGold),
-      paint(new THREE.BoxGeometry(0.15, 0.20, 0.84).translate(gx, 1.25, 0), chestGoldBright),
-    ]),
-    ...[-0.92, 0.92].flatMap((gx) =>
-      [0.2, 0.58].map((ry) =>
-        paint(new THREE.SphereGeometry(0.04, 8, 6).translate(gx, ry, 0.74), chestGoldBright)
-      )
+    // Vertical gold corner & center straps
+    ...[-0.94, 0, 0.94].map((gx) =>
+      paint(new THREE.BoxGeometry(0.14, 0.80, 1.48).translate(gx, 0.40, 0), chestGold)
     ),
-    paint(new THREE.BoxGeometry(0.38, 0.42, 0.14).translate(0, 0.72, 0.73), chestGoldBright),
-    paint(new THREE.BoxGeometry(0.24, 0.28, 0.16).translate(0, 0.72, 0.74), chestDark),
-    paint(new THREE.SphereGeometry(0.08, 10, 8).translate(0, 0.73, 0.81), chestGem),
-    ...[-0.55, -0.32, -0.18, 0.22, 0.42, 0.6].map((cx, i) =>
-      paint(new THREE.BoxGeometry(0.16, 0.06, 0.16).rotateY(i * 0.6).translate(cx, 0.84 + (i % 2) * 0.03, 0.70), chestGoldBright)
+    // Raised gold rivets along straps
+    ...[-0.94, 0.94].flatMap((gx) =>
+      [0.20, 0.58].flatMap((ry) => [
+        paint(new THREE.SphereGeometry(0.042, 8, 6).translate(gx, ry, 0.75), chestGoldBright),
+        paint(new THREE.SphereGeometry(0.042, 8, 6).translate(gx, ry, -0.75), chestGoldBright),
+      ])
+    ),
+    // Side gold carrying handles
+    ...[-1.10, 1.10].flatMap((hx) => [
+      paint(new THREE.BoxGeometry(0.07, 0.10, 0.42).translate(hx, 0.46, 0), chestGoldBright),
+      paint(new THREE.BoxGeometry(0.06, 0.22, 0.07).translate(hx, 0.36, -0.17), chestGold),
+      paint(new THREE.BoxGeometry(0.06, 0.22, 0.07).translate(hx, 0.36, 0.17), chestGold),
+    ]),
+    // Ornate layered front lock plate + keyhole + glowing turquoise jewel
+    paint(new THREE.BoxGeometry(0.40, 0.44, 0.13).translate(0, 0.73, 0.73), chestGoldBright),
+    paint(new THREE.BoxGeometry(0.28, 0.32, 0.15).translate(0, 0.73, 0.74), chestDark),
+    paint(new THREE.SphereGeometry(0.085, 10, 8).translate(0, 0.77, 0.81), chestGem),
+    paint(new THREE.BoxGeometry(0.06, 0.12, 0.16).translate(0, 0.66, 0.75), chestGem),
+    // Overlapping stacks of gleaming gold doubloons peeking from the lid seam
+    ...[-0.60, -0.44, -0.28, 0.28, 0.45, 0.62].map((cx, i) =>
+      paint(new THREE.BoxGeometry(0.16, 0.055, 0.16).rotateY(i * 0.55).translate(cx, 0.845 + (i % 3) * 0.022, 0.70), i % 2 === 0 ? chestGoldBright : chestGold)
     ),
   ];
   const chest = merge(chestParts);
@@ -292,7 +345,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
   // Hazards and pearls carry a pale edge light so they stand out from the water behind them.
   const mats = useMemo(() => ({
     low: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, roughnessMap: surfaceMaps.rough }), "#ffe2b0", 0.45),
-    chest: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, roughnessMap: surfaceMaps.rough }), "#ffd166", 0.45),
+    chest: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, emissive: "#3d2400", emissiveIntensity: 0.28, roughnessMap: surfaceMaps.rough }), "#ffe885", 0.58),
     high: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, roughnessMap: surfaceMaps.rough }), "#fff0c4", 0.45),
     full: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.6, roughnessMap: surfaceMaps.rough, metalnessMap: surfaceMaps.metal }), "#bfeaff", 0.6),
     puffer: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), "#fff3b8", 0.7),
