@@ -34,8 +34,8 @@ const WAKE_STEP = 0.025;
 const AURA_RANGE = 70;
 
 /** Which model draws an obstacle. Looks only: a pufferfish plays as a crate, a jellyfish as a gate. */
-type Look = "low" | "high" | "full" | "puffer" | "jelly";
-const LOOKS: readonly Look[] = ["low", "high", "full", "puffer", "jelly"];
+type Look = "low" | "chest" | "high" | "full" | "puffer" | "jelly";
+const LOOKS: readonly Look[] = ["low", "chest", "high", "full", "puffer", "jelly"];
 const lookOf = (o: Obstacle): Look =>
   o.kind === "low" && o.id % 2 === 1 ? "puffer" : o.kind === "high" && o.id % 2 === 0 ? "jelly" : o.kind;
 const POWER_GLOW: Record<PowerKind, [number, number, number]> = {
@@ -105,6 +105,35 @@ function useObstacleGeometries() {
     }
     for (const x of [-1.04, 1.04]) for (const y of [0.12, 1.38]) crateParts.push(paint(new THREE.BoxGeometry(0.1, 0.19, 1.45).translate(x, y, 0), "#9b6944"));
     const low = merge(crateParts);
+  // Pirate treasure chest: mahogany wood body, arched lid, gold bands, lock plate & spilling gold coins
+  const chestWood = "#5c2d16";
+  const chestDark = "#3d1c0c";
+  const chestGold = "#f4b41a";
+  const chestGem = "#00e5ff";
+  const chestParts: THREE.BufferGeometry[] = [
+    // Lower chest box
+    paint(new THREE.BoxGeometry(2.15, 0.78, 1.38).translate(0, 0.39, 0), chestWood),
+    // Recessed front/back dark wood panels
+    paint(new THREE.BoxGeometry(1.75, 0.52, 1.42).translate(0, 0.39, 0), chestDark),
+    // Arched rounded lid
+    paint(new THREE.CylinderGeometry(0.69, 0.69, 2.15, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.78, 0), chestWood),
+    // Gold lid rim & base trim
+    paint(new THREE.BoxGeometry(2.22, 0.1, 1.46).translate(0, 0.78, 0), chestGold),
+    paint(new THREE.BoxGeometry(2.2, 0.1, 1.44).translate(0, 0.05, 0), chestGold),
+    // Left, center, and right gold straps over box & arched lid
+    ...[-0.92, 0, 0.92].flatMap((gx) => [
+      paint(new THREE.BoxGeometry(0.14, 0.82, 1.46).translate(gx, 0.41, 0), chestGold),
+      paint(new THREE.CylinderGeometry(0.72, 0.72, 0.14, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(gx, 0.78, 0), chestGold),
+    ]),
+    // Ornate front gold lock plate + glowing aqua gem
+    paint(new THREE.BoxGeometry(0.36, 0.42, 0.14).translate(0, 0.74, 0.72), chestGold),
+    paint(new THREE.SphereGeometry(0.08, 10, 10).translate(0, 0.74, 0.79), chestGem),
+    // Spilling gold doubloons along the lid seam
+    ...[-0.45, -0.2, 0.25, 0.5].map((cx, i) =>
+      paint(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 10).rotateX(0.3).translate(cx, 0.83 + (i % 2) * 0.03, 0.68), "#ffd60a")
+    ),
+  ];
+  const chest = merge(chestParts);
     // High: a shipwreck gate to dive under.
     const plank = (y: number, tilt: number, color: string) => {
       const board = paint(new THREE.BoxGeometry(2.16, 0.48, 0.3, 100, 22, 1), color);
@@ -231,8 +260,8 @@ function useObstacleGeometries() {
       jellyParts.push(paint(new THREE.TubeGeometry(path, 8, thick ? 0.07 : 0.028, thick ? 6 : 4, false), thick ? "#ffb5ee" : "#d9b0ff"));
     }
     const jelly = merge(jellyParts);
-    [low, high, full, puffer, jelly].forEach(surfaceUv);
-    return { low, high, full, puffer, jelly };
+    [low, chest, high, full, puffer, jelly].forEach(surfaceUv);
+    return { low, chest, high, full, puffer, jelly };
   }, []);
 }
 
@@ -293,11 +322,12 @@ export function Scene({ onReady }: { onReady: () => void }) {
   const jellyZap = useRef<THREE.Mesh>(null);
   const jellyState = useRef({ life: 0, pos: new THREE.Vector3() });
   const low = useRef<THREE.InstancedMesh>(null);
+  const chest = useRef<THREE.InstancedMesh>(null);
   const high = useRef<THREE.InstancedMesh>(null);
   const full = useRef<THREE.InstancedMesh>(null);
   const puffer = useRef<THREE.InstancedMesh>(null);
   const jelly = useRef<THREE.InstancedMesh>(null);
-  const hazards = { low, high, full, puffer, jelly };
+  const hazards = { low, chest, high, full, puffer, jelly };
   const aura = useRef<THREE.InstancedMesh>(null);
   const pearls = useRef<THREE.InstancedMesh>(null);
   const fxMesh = useRef<THREE.InstancedMesh>(null);
@@ -319,7 +349,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
     shake: 0, kick: 0, cam: new THREE.Vector3(),
     look: new THREE.Vector3(0, 1.2, 0.8), pos: new THREE.Vector3(), want: new THREE.Vector3(),
     dummy: new THREE.Object3D(),
-    counts: { low: 0, high: 0, full: 0, puffer: 0, jelly: 0 } as Record<Look, number>,
+    counts: { low: 0, chest: 0, high: 0, full: 0, puffer: 0, jelly: 0 } as Record<Look, number>,
   });
 
   useLayoutEffect(() => {
@@ -528,7 +558,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
       const n = counts[look];
       if (!mesh || n >= MAX_OBSTACLES) continue;
       d.position.set(LANE_X[o.lane] ?? 0, 0, -(o.d - game.distance));
-      d.rotation.set(0, look === "low" || look === "full" ? (o.id % 2) * Math.PI : 0, 0);
+      d.rotation.set(0, look === "low" || look === "chest" || look === "full" ? (o.id % 2) * Math.PI : 0, 0);
       d.scale.setScalar(1);
       if (look === "puffer") {
         // Bobs and breathes in place.
@@ -840,6 +870,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
       </instancedMesh>
 
       <instancedMesh ref={low} args={[geos.low, mats.low, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
+      <instancedMesh ref={chest} args={[geos.chest, mats.chest, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={high} args={[geos.high, mats.high, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={full} args={[geos.full, mats.full, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={puffer} args={[geos.puffer, mats.puffer, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
