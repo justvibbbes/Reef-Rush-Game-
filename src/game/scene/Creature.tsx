@@ -137,8 +137,8 @@ const SPINE: [number, number, number][] = [
 
 function seahorse(def: CharacterDef): Built {
   const p = palette(def);
-  const tall = def.shape.tall ?? 1.0;
-  const round = def.shape.round ? 1.12 : 1.0;
+  const tall = def.shape?.tall ?? 1.0;
+  const round = def.shape?.round ? 1.12 : 1.0;
   const curve = new THREE.CatmullRomCurve3(
     SPINE.map(([y, z]) => new THREE.Vector3(0, y * tall, z))
   );
@@ -250,7 +250,7 @@ function seahorse(def: CharacterDef): Built {
   }
 
   return {
-    geo: merge(parts),
+    geo: merge(parts.map((g) => { const ng = g.index ? g.toNonIndexed() : g; if (ng.getAttribute('uv')) ng.deleteAttribute('uv'); return ng; })),
     look: { wave: [0.065, 3.2, 18], range: [0.16, 0.36, 0.13], flap: [14.0, 20, 0.16] },
     scale: 1.22,
   };
