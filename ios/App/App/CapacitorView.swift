@@ -4,20 +4,48 @@ import StoreKit
 import WebKit
 
 final class TideRushIAPHandler: NSObject, WKScriptMessageHandler {
-    static let productID = "com.declancranley.reefrush.single_character_unlock"
+    static let prefix = "com.declancranley.reefrush.char."
     static let storageKey = "tide_rush_unlocked_characters"
     weak var webView: WKWebView?
+
+    func savedIDs() -> [String] {
+        UserDefaults.standard.stringArray(forKey: Self.storageKey) ?? []
+    }
+
+    func saveID(_ id: String) {
+        var list = savedIDs()
+        if !list.contains(id) {
+            list.append(id)
+            UserDefaults.standard.set(list, forKey: Self.storageKey)
+        }
+    }
+
+    func syncEntitlements() async -> [String] {
+        var list = savedIDs()
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let transaction) = result,
+               transaction.revocationDate == nil,
+               transaction.productID.hasPrefix(Self.prefix) {
+                let charId = String(transaction.productID.dropFirst(Self.prefix.count))
+                if !list.contains(charId) {
+                    list.append(charId)
+                }
+            }
+        }
+        UserDefaults.standard.set(list, forKey: Self.storageKey)
+        return list
+    }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any],
               let action = body["action"] as? String else { return }
 
         if action == "getSaved" {
-            let saved = UserDefaults.standard.stringArray(forKey: Self.storageKey) ?? []
-            if let data = try? JSONSerialization.data(withJSONObject: saved),
-               let json = String(data: data, encoding: .utf8) {
-                DispatchQueue.main.async {
-                    self.webView?.evaluateJavaScript("window.__tideRushSyncSaved?.(\(json))")
+            Task {
+                let ids = await self.syncEntitlements()
+                let json = (try? String(data: JSONEncoder().encode(ids), encoding: .utf8)) ?? "[]"
+                await MainActor.run {
+                    self.webView?.evaluateJavaScript("window.__tideRushSyncUnlocked?.(\(json))")
                 }
             }
             return
@@ -26,21 +54,20 @@ final class TideRushIAPHandler: NSObject, WKScriptMessageHandler {
         if action == "restore" {
             Task {
                 try? await AppStore.sync()
-                let saved = UserDefaults.standard.stringArray(forKey: Self.storageKey) ?? []
-                if let data = try? JSONSerialization.data(withJSONObject: saved),
-                   let json = String(data: data, encoding: .utf8) {
-                    await MainActor.run {
-                        self.webView?.evaluateJavaScript("window.__tideRushRestoreDone?.(\(json))")
-                    }
+                let ids = await self.syncEntitlements()
+                let json = (try? String(data: JSONEncoder().encode(ids), encoding: .utf8)) ?? "[]"
+                await MainActor.run {
+                    self.webView?.evaluateJavaScript("window.__tideRushRestoreDone?.(\(json))")
                 }
             }
             return
         }
 
         if action == "purchase", let charId = body["characterId"] as? String {
+            let productID = Self.prefix + charId
             Task {
                 do {
-                    let products = try await Product.products(for: [Self.productID])
+                    let products = try await Product.products(for: [productID])
                     guard let product = products.first else {
                         await MainActor.run {
                             self.webView?.evaluateJavaScript("window.__tideRushPurchaseResult?.(\"\(charId)\", false, \"Product unavailable in App Store\")")
@@ -53,11 +80,7 @@ final class TideRushIAPHandler: NSObject, WKScriptMessageHandler {
                         switch verification {
                         case .verified(let transaction):
                             await transaction.finish()
-                            var saved = UserDefaults.standard.stringArray(forKey: Self.storageKey) ?? []
-                            if !saved.contains(charId) {
-                                saved.append(charId)
-                                UserDefaults.standard.set(saved, forKey: Self.storageKey)
-                            }
+                            self.saveID(charId)
                             await MainActor.run {
                                 self.webView?.evaluateJavaScript("window.__tideRushPurchaseResult?.(\"\(charId)\", true, \"\")")
                             }
