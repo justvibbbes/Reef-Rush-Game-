@@ -34,8 +34,8 @@ const WAKE_STEP = 0.025;
 const AURA_RANGE = 70;
 
 /** Which model draws an obstacle. Looks only: a pufferfish plays as a crate, a jellyfish as a gate. */
-type Look = "low" | "chest" | "high" | "full" | "puffer" | "jelly";
-const LOOKS: readonly Look[] = ["low", "chest", "high", "full", "puffer", "jelly"];
+type Look = "low" | "chest" | "high" | "full" | "net" | "puffer" | "jelly";
+const LOOKS: readonly Look[] = ["low", "chest", "high", "full", "net", "puffer", "jelly"];
 const lookOf = (o: Obstacle): Look =>
   o.kind === "low" && o.id % 3 === 1 ? "puffer" : o.kind === "low" && o.id % 3 === 0 ? "chest" : o.kind === "high" && o.id % 2 === 0 ? "jelly" : o.kind;
 const POWER_GLOW: Record<PowerKind, [number, number, number]> = {
@@ -475,7 +475,83 @@ function useObstacleGeometries() {
       if (n > 0.05) c.lerp(n > 0.7 ? flake : rust, Math.min(0.85, (n - 0.05) * 1.6));
     });
 
-    // Pufferfish: hovers just above the sand, facing the swimmer; swim over it like a crate.
+    // Net: full-lane suspended nautical fishing net between timber pilings, orange float buoys, hemp rope diamond mesh & kelp
+  const netWood = "#7f4f24";
+  const netWoodDark = "#582f0e";
+  const netRope = "#e9c46a";
+  const netRopeDark = "#c99a45";
+  const netFloat = "#ff6b35";
+  const netFloatStripe = "#ffd166";
+  const netKelp = "#2a9d8f";
+  const netShell = "#ff8fab";
+
+  const netParts: THREE.BufferGeometry[] = [
+    ...[-1.08, 1.08].flatMap((px) => [
+      paint(new THREE.SphereGeometry(0.30, 12, 8).scale(1.1, 0.5, 1.0).translate(px, 0.14, 0), "#5f7a8a"),
+      paint(new THREE.BoxGeometry(0.20, 3.85, 0.20).translate(px, 1.95, 0), netWood),
+      paint(new THREE.BoxGeometry(0.23, 0.14, 0.23).translate(px, 3.88, 0), netWoodDark),
+      paint(new THREE.SphereGeometry(0.11, 10, 8).translate(px, 3.98, 0), netFloat),
+    ]),
+    paint(new THREE.BoxGeometry(2.26, 0.11, 0.11).translate(0, 3.65, 0), netRopeDark),
+    paint(new THREE.BoxGeometry(2.22, 0.09, 0.09).translate(0, 0.52, 0), netRopeDark),
+  ];
+
+  for (const bx of [-0.72, -0.36, 0, 0.36, 0.72]) {
+    netParts.push(
+      paint(new THREE.SphereGeometry(0.13, 12, 10).scale(1.25, 0.85, 0.85).translate(bx, 3.65, 0), netFloat),
+      paint(new THREE.SphereGeometry(0.135, 10, 8).scale(0.32, 0.88, 0.88).translate(bx, 3.65, 0), netFloatStripe)
+    );
+  }
+
+  const cols = 6;
+  const rows = 7;
+  const xMin = -0.96;
+  const xMax = 0.96;
+  const yMin = 0.58;
+  const yMax = 3.58;
+  const dx = (xMax - xMin) / cols;
+  const dy = (yMax - yMin) / rows;
+  const diagLen = Math.hypot(dx, dy);
+  const diagAngle = Math.atan2(dy, dx);
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cx = xMin + (c + 0.5) * dx;
+      const cy = yMin + (r + 0.5) * dy;
+      const billowZ = Math.sin(((c + 0.5) / cols) * Math.PI) * Math.sin(((r + 0.5) / rows) * Math.PI) * 0.14;
+      netParts.push(
+        paint(
+          new THREE.BoxGeometry(diagLen * 1.04, 0.048, 0.048)
+            .rotateZ(diagAngle)
+            .translate(cx, cy, billowZ),
+          (r + c) % 2 === 0 ? netRope : netRopeDark
+        ),
+        paint(
+          new THREE.BoxGeometry(diagLen * 1.04, 0.048, 0.048)
+            .rotateZ(-diagAngle)
+            .translate(cx, cy, billowZ),
+          (r + c) % 2 === 0 ? netRopeDark : netRope
+        ),
+        paint(new THREE.SphereGeometry(0.044, 7, 6).translate(cx, cy, billowZ), netFloatStripe)
+      );
+    }
+  }
+
+  for (const [kx, ky, kh] of [[-0.55, 2.75, 0.55], [0.48, 1.95, 0.62], [-0.15, 1.25, 0.48]]) {
+    netParts.push(
+      paint(new THREE.BoxGeometry(0.11, kh, 0.04).rotateZ(0.14).translate(kx, ky, 0.12), netKelp),
+      paint(new THREE.BoxGeometry(0.09, kh * 0.8, 0.04).rotateZ(-0.18).translate(kx + 0.07, ky - 0.05, 0.11), "#38b000")
+    );
+  }
+  for (const [sx, sy] of [[0.52, 2.85], [-0.48, 1.65]]) {
+    netParts.push(
+      paint(new THREE.SphereGeometry(0.11, 10, 8).scale(1.1, 1.0, 0.45).translate(sx, sy, 0.13), netShell)
+    );
+  }
+
+  const net = merge(netParts);
+
+  // Pufferfish: hovers just above the sand, facing the swimmer; swim over it like a crate.
     const sand = new THREE.Color("#f4bf45"), belly = new THREE.Color("#fff4dc"), spot = new THREE.Color("#8a5526");
     const pufferParts: THREE.BufferGeometry[] = [
       recolor(paint(new THREE.SphereGeometry(0.7, 22, 16).scale(1, 0.94, 1.06), "#ffffff"), (x, y, z, c) => {
@@ -524,8 +600,8 @@ function useObstacleGeometries() {
       jellyParts.push(paint(new THREE.TubeGeometry(path, 8, thick ? 0.07 : 0.028, thick ? 6 : 4, false), thick ? "#ffb5ee" : "#d9b0ff"));
     }
     const jelly = merge(jellyParts);
-    [low, chest, high, full, puffer, jelly].forEach(surfaceUv);
-    return { low, chest, high, full, puffer, jelly };
+    [low, chest, high, full, net, puffer, jelly].forEach(surfaceUv);
+    return { low, chest, high, full, net, puffer, jelly };
   }, []);
 }
 
@@ -548,6 +624,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
     chest: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, emissive: "#523000", emissiveIntensity: 0.36, roughnessMap: surfaceMaps.rough }), "#fff099", 0.68),
     high: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, roughnessMap: surfaceMaps.rough }), "#fff0c4", 0.45),
     full: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.6, roughnessMap: surfaceMaps.rough, metalnessMap: surfaceMaps.metal }), "#bfeaff", 0.6),
+    net: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, roughnessMap: surfaceMaps.rough }), "#ffe5b4", 0.48),
     puffer: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), "#fff3b8", 0.7),
     jelly: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, transparent: true, opacity: 0.84, side: THREE.DoubleSide, emissive: "#ff5fd0", emissiveIntensity: 0.4 }), "#fff0ff", 1.1, 2),
     pearl: rimLit(new THREE.MeshPhysicalMaterial({
@@ -590,9 +667,10 @@ export function Scene({ onReady }: { onReady: () => void }) {
   const chest = useRef<THREE.InstancedMesh>(null);
   const high = useRef<THREE.InstancedMesh>(null);
   const full = useRef<THREE.InstancedMesh>(null);
+  const net = useRef<THREE.InstancedMesh>(null);
   const puffer = useRef<THREE.InstancedMesh>(null);
   const jelly = useRef<THREE.InstancedMesh>(null);
-  const hazards = { low, chest, high, full, puffer, jelly };
+  const hazards = { low, chest, high, full, net, puffer, jelly };
   const aura = useRef<THREE.InstancedMesh>(null);
   const pearls = useRef<THREE.InstancedMesh>(null);
   const fxMesh = useRef<THREE.InstancedMesh>(null);
@@ -614,7 +692,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
     shake: 0, kick: 0, cam: new THREE.Vector3(),
     look: new THREE.Vector3(0, 1.2, 0.8), pos: new THREE.Vector3(), want: new THREE.Vector3(),
     dummy: new THREE.Object3D(),
-    counts: { low: 0, chest: 0, high: 0, full: 0, puffer: 0, jelly: 0 } as Record<Look, number>,
+    counts: { low: 0, chest: 0, high: 0, full: 0, net: 0, puffer: 0, jelly: 0 } as Record<Look, number>,
   });
 
   useLayoutEffect(() => {
@@ -823,7 +901,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
       const n = counts[look];
       if (!mesh || n >= MAX_OBSTACLES) continue;
       d.position.set(LANE_X[o.lane] ?? 0, 0, -(o.d - game.distance));
-      d.rotation.set(0, look === "low" || look === "chest" || look === "full" ? (o.id % 2) * Math.PI : 0, 0);
+      d.rotation.set(0, look === "low" || look === "chest" || look === "full" || look === "net" ? (o.id % 2) * Math.PI : 0, 0);
       d.scale.setScalar(1);
       if (look === "puffer") {
         // Bobs and breathes in place.
@@ -1138,6 +1216,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
       <instancedMesh ref={chest} args={[geos.chest, mats.chest, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={high} args={[geos.high, mats.high, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={full} args={[geos.full, mats.full, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
+      <instancedMesh ref={net} args={[geos.net, mats.net, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={puffer} args={[geos.puffer, mats.puffer, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={jelly} args={[geos.jelly, mats.jelly, MAX_OBSTACLES]} frustumCulled={false} />
       <instancedMesh ref={pearls} args={[undefined, mats.pearl, MAX_PEARLS]} frustumCulled={false}>
