@@ -107,7 +107,7 @@ function fish(def: CharacterDef): Built {
     new THREE.Vector3(s * w * 0.85, -h * 0.23, -l * 0.04),
   ]), 12, 0.012, 6, false), gillColor));
   return {
-    geo: merge(parts),
+    geo: merge(parts.map((g) => { const ng = g.index ? g.toNonIndexed() : g; ng.deleteAttribute('uv'); return ng; })),
     // Face and gill marks stay rigid; only the body behind the head and fins flex.
     faceGeo: merge([
       ...eye(-1, w * 0.76, h * 0.26, -l * 0.56, eyeR, eyeLook),
