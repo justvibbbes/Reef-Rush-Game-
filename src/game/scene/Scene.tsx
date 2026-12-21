@@ -292,6 +292,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
   // Hazards and pearls carry a pale edge light so they stand out from the water behind them.
   const mats = useMemo(() => ({
     low: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, roughnessMap: surfaceMaps.rough }), "#ffe2b0", 0.45),
+    chest: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, roughnessMap: surfaceMaps.rough }), "#ffd166", 0.45),
     high: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, roughnessMap: surfaceMaps.rough }), "#fff0c4", 0.45),
     full: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.6, roughnessMap: surfaceMaps.rough, metalnessMap: surfaceMaps.metal }), "#bfeaff", 0.6),
     puffer: rimLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), "#fff3b8", 0.7),
