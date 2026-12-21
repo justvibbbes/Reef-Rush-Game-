@@ -7,13 +7,13 @@ export const Route = createFileRoute("/")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Reef Rush — Outswim the Shark" },
+      { title: "Tide Rush — Outswim the Shark" },
       {
         name: "description",
         content:
-          "Play Reef Rush, a free undersea endless runner. Dodge the reef, grab pearls and stay ahead of the shark as a fish, seahorse, turtle or jellyfish.",
+          "Play Tide Rush, a free undersea endless runner. Dodge the reef, grab pearls and stay ahead of the shark as a fish, seahorse, turtle or jellyfish.",
       },
-      { property: "og:title", content: "Reef Rush — Outswim the Shark" },
+      { property: "og:title", content: "Tide Rush — Outswim the Shark" },
       {
         property: "og:description",
         content: "A free undersea endless runner. Dodge the reef, grab pearls and stay ahead of the shark.",
@@ -28,11 +28,11 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <main>
-      <h1 className="sr-only">Reef Rush — an undersea endless runner</h1>
+      <h1 className="sr-only">Tide Rush — an undersea endless runner</h1>
       <Suspense
         fallback={
           <div className="fixed inset-0 flex items-center justify-center bg-background">
-            <p className="text-logo text-4xl text-accent">Reef Rush</p>
+            <p className="text-logo text-4xl text-accent">Tide Rush</p>
           </div>
         }
       >

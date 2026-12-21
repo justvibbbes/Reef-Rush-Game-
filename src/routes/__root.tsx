@@ -82,10 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Reef Rush" },
-      { name: "description", content: "Reef Rush is an undersea endless runner: outswim the shark, dodge the reef and collect pearls." },
+      { title: "Tide Rush" },
+      { name: "description", content: "Tide Rush is an undersea endless runner: outswim the shark, dodge the reef and collect pearls." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Reef Rush" },
+      { property: "og:title", content: "Tide Rush" },
       { property: "og:description", content: "An undersea endless runner: outswim the shark, dodge the reef and collect pearls." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

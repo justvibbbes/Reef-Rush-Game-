@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { CATEGORIES, CHARACTERS, getCharacter, isOwned, priceOf, type CharacterDef } from "../characters";
 import {
-  backToMenu, claimGoal, closeGoals, closeShop, openGoals, openShop, play, previewCharacter, purchaseCharacter, selectCharacter, toggleMute, togglePause,
+  backToMenu, claimGoal, closeGoals, closeShop, openGoals, openShop, play, previewCharacter, purchaseCharacter, restoreCharacterPurchases, selectCharacter, toggleMute, togglePause,
 } from "../session";
 import { DAILY_GOALS, rewardsReady } from "../progression";
 import { POWER_TIME } from "../sim/constants";
@@ -89,7 +89,7 @@ function Menu() {
     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between p-6 pb-10">
       <SavedPearls className="absolute top-4 left-4" />
       <div className="mt-16 text-center sm:mt-20">
-        <p className="text-logo text-6xl text-accent sm:text-8xl">Reef Rush</p>
+        <p className="text-logo text-6xl text-accent sm:text-8xl">Tide Rush</p>
         <p className="text-outline mt-3 text-lg font-bold sm:text-xl">Outswim the shark. Dodge the reef. Grab the pearls.</p>
       </div>
       <div className="pointer-events-auto flex flex-col items-center gap-4" onPointerDown={stop}>
@@ -300,19 +300,21 @@ function Shop() {
               )
             ) : (
               <CtaButton
-                onClick={() => {
-                  if (purchaseCharacter(current.id)) {
-                    toast.success(`Unlocked ${current.name}!`);
-                  } else {
-                    toast.error("Not enough pearls!");
-                  }
-                }}
+                onClick={async () => {
+                      const res = await purchaseCharacter(current.id);
+                      if (res.ok) {
+                        toast.success(`Unlocked ${current.name}!`);
+                      } else if (res.error) {
+                        toast.error(res.error);
+                      }
+                    }}
                 className="px-5 py-2 text-xl"
               >
                 Unlock {priceLabel(current)}
               </CtaButton>
             )}
-            <Button variant="secondary" className="h-11 rounded-2xl font-extrabold" onClick={closeShop}>
+            <Button variant="secondary" className="h-11 rounded-2xl font-bold" onClick={async () => { await restoreCharacterPurchases(); toast.success("Purchases restored!"); }}>Restore</Button>
+                <Button variant="secondary" className="h-11 rounded-2xl font-extrabold" onClick={closeShop}>
               Done
             </Button>
           </div>

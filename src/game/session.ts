@@ -162,17 +162,59 @@ export function selectCharacter(id: string): void {
   ui.set({ selected: c.id, preview: c.id });
 }
 
-export function purchaseCharacter(id: string): boolean {
+function persistUnlocked(ids: readonly string[]): string[] {
+  const unique = Array.from(new Set(ids));
+  try {
+    localStorage.setItem("reef-rush:purchased", JSON.stringify(unique));
+  } catch {}
+  ui.set({ purchased: unique });
+  return unique;
+}
+
+if (typeof window !== "undefined") {
+  (window as any).__tideRushSyncSaved = (nativeIds: string[]) => {
+    if (Array.isArray(nativeIds) && nativeIds.length > 0) {
+      persistUnlocked([...ui.get().purchased, ...nativeIds]);
+    }
+  };
+  setTimeout(() => {
+    try {
+      (window as any).webkit?.messageHandlers?.tideRushIAP?.postMessage({ action: "getSaved" });
+    } catch {}
+  }, 400);
+}
+
+export function purchaseCharacter(id: string): Promise<{ ok: boolean; error?: string }> {
   const c = getCharacter(id);
   const s = ui.get();
-  if (isOwned(c, s.purchased) || s.progression.bank < priceOf(c)) return false;
+  if (isOwned(c, s.purchased)) return Promise.resolve({ ok: true });
 
-  const purchased = [...s.purchased, c.id];
-  const progression = { ...s.progression, bank: s.progression.bank - priceOf(c) };
-  saveProgress(progression);
-  try {
-    localStorage.setItem("reef-rush:purchased", JSON.stringify(purchased));
-  } catch {}
-  ui.set({ purchased, progression });
-  return true;
+  const bridge = typeof window !== "undefined" ? (window as any).webkit?.messageHandlers?.tideRushIAP : null;
+  if (bridge) {
+    return new Promise((resolve) => {
+      (window as any).__tideRushPurchaseResult = (charId: string, ok: boolean, error?: string) => {
+        if (ok && charId === c.id) {
+          persistUnlocked([...ui.get().purchased, c.id]);
+          resolve({ ok: true });
+        } else {
+          resolve({ ok: false, error: error || "Purchase not completed" });
+        }
+      };
+      bridge.postMessage({ action: "purchase", characterId: c.id });
+    });
+  }
+
+  return Promise.resolve({ ok: false, error: "In-App Purchases are only available in the iOS app." });
+}
+
+export function restoreCharacterPurchases(): Promise<number> {
+  const bridge = typeof window !== "undefined" ? (window as any).webkit?.messageHandlers?.tideRushIAP : null;
+  if (!bridge) return Promise.resolve(ui.get().purchased.length);
+  return new Promise((resolve) => {
+    (window as any).__tideRushRestoreDone = (nativeIds: string[]) => {
+      const merged = persistUnlocked([...ui.get().purchased, ...(Array.isArray(nativeIds) ? nativeIds : [])]);
+      resolve(merged.length);
+    };
+    bridge.postMessage({ action: "restore" });
+  });
 }

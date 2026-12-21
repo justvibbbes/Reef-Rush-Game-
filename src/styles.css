@@ -80,7 +80,7 @@
 :root {
   color-scheme: dark;
   --radius: 1rem;
-  /* Reef Rush: deep-sea navy surfaces, coral call-to-action, sunny pearl-gold highlights. */
+  /* Tide Rush: deep-sea navy surfaces, coral call-to-action, sunny pearl-gold highlights. */
   --background: oklch(0.21 0.06 235);
   --foreground: oklch(0.98 0.012 200);
   --card: oklch(0.22 0.065 238 / 96%);

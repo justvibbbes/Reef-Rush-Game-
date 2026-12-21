@@ -1,6 +1,6 @@
 // Character roster. Pure data: no React, no three.js.
 
-export const PREMIUM_PRICE = 1.99;
+export const PREMIUM_PRICE = 0.99;
 
 export type CategoryId = "fish" | "turtles" | "jellyfish";
 export type CreatureKind = "fish" | "turtle" | "jelly";
