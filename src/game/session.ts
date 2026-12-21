@@ -1,5 +1,5 @@
 // The one running game and the actions the UI and the input handlers call.
-import { DEFAULT_CHARACTER_ID, getCharacter, isOwned } from "./characters";
+import { DEFAULT_CHARACTER_ID, getCharacter, isOwned, priceOf } from "./characters";
 import { setMuted, setMusicLevel, sfx, unlockAudio } from "./audio";
 
 const MUSIC = { menu: 0.75, run: 1, paused: 0.35, over: 0.4 };

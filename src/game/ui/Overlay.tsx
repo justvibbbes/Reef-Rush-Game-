@@ -279,7 +279,7 @@ function Shop() {
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-end">
       <section
         aria-label="Characters"
-        className="panel pointer-events-auto mx-auto flex max-h-[62dvh] w-full max-w-3xl flex-col gap-3 rounded-t-3xl p-4 sm:mb-6 sm:rounded-3xl sm:p-5"
+        className="panel pointer-events-auto flex h-[50dvh] w-full flex-col gap-3 rounded-t-3xl border-t-2 border-border/60 p-4 shadow-2xl sm:p-6"
         onPointerDown={stop}
       >
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
@@ -324,7 +324,7 @@ function Shop() {
             const first = CHARACTERS.find((c) => c.category === cat);
             if (first) previewCharacter(first.id);
           }}
-          className="min-h-0 flex-1"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
           <TabsList className="h-11 w-full rounded-2xl">
             {CATEGORIES.map((cat) => (
@@ -334,7 +334,7 @@ function Shop() {
             ))}
           </TabsList>
           {CATEGORIES.map((cat) => (
-            <TabsContent key={cat.id} value={cat.id} className="min-h-0 overflow-y-auto">
+            <TabsContent key={cat.id} value={cat.id} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 touch-pan-y">
               <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {CHARACTERS.filter((c) => c.category === cat.id).map((c) => {
                   const has = isOwned(c, purchased);
