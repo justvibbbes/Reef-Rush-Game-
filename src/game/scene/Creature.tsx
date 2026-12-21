@@ -137,8 +137,8 @@ const SPINE: [number, number, number][] = [
 
 function seahorse(def: CharacterDef): Built {
   const p = palette(def);
-  const tall = def.shape?.tall ?? 1.0;
-  const round = def.shape?.round ? 1.12 : 1.0;
+  const tall = def.shape.tall ?? 1.0;
+  const round = def.shape.round ? 1.12 : 1.0;
   const curve = new THREE.CatmullRomCurve3(
     SPINE.map(([y, z]) => new THREE.Vector3(0, y * tall, z))
   );
@@ -250,7 +250,7 @@ function seahorse(def: CharacterDef): Built {
   }
 
   return {
-    geo: merge(parts.map((g) => { const ng = g.index ? g.toNonIndexed() : g; if (ng.getAttribute('uv')) ng.deleteAttribute('uv'); return ng; })),
+    geo: merge(parts),
     look: { wave: [0.065, 3.2, 18], range: [0.16, 0.36, 0.13], flap: [14.0, 20, 0.16] },
     scale: 1.22,
   };
@@ -349,136 +349,6 @@ function jelly(def: CharacterDef): Built {
     look: { jelly: [0.08, 0.1], glow: 0.12, rim: 0.25, roughness: 0.35, opacity: 0.92 },
     rotation: [-0.95, 0, 0],
     position: [0, 0.05, 0],
-  };
-}
-
-
-function stingray(def: CharacterDef): Built {
-  const p = palette(def);
-  const parts: THREE.BufferGeometry[] = [
-    // Wide gliding diamond-disc body & swept wings
-    ball(0.46, 0, 0.02, 0.04, p.body, [1.65, 0.22, 1.18]),
-    ball(0.32, 0, 0.05, 0.14, p.body, [0.95, 0.36, 0.92]),
-    // Pale underside belly
-    ball(0.42, 0, -0.03, 0.04, p.accent, [1.5, 0.14, 1.05]),
-    // Wingtip highlights
-    ball(0.18, -0.66, 0.03, -0.06, p.finTip, [1.1, 0.16, 0.68]),
-    ball(0.18, 0.66, 0.03, -0.06, p.finTip, [1.1, 0.16, 0.68]),
-    // Decorative dorsal spots
-    ball(0.055, -0.24, 0.08, 0.08, p.fin, [1, 0.4, 1]),
-    ball(0.055, 0.24, 0.08, 0.08, p.fin, [1, 0.4, 1]),
-    ball(0.06, -0.34, 0.07, -0.1, p.finTip, [1, 0.4, 1]),
-    ball(0.06, 0.34, 0.07, -0.1, p.finTip, [1, 0.4, 1]),
-    // Long whip tail
-    solid(new THREE.ConeGeometry(0.055, 0.95, 10).rotateX(-Math.PI / 2).translate(0, 0.01, -0.82), p.body),
-    solid(new THREE.ConeGeometry(0.026, 0.42, 8).rotateX(-Math.PI / 2).translate(0, 0.01, -1.32), p.finTip),
-    // Dorsal ridge eyes
-    ...eye(-1, 0.16, 0.11, 0.26, 0.052, { dir: [0.35, 0.55, 0.75] }),
-    ...eye(1, 0.16, 0.11, 0.26, 0.052, { dir: [0.35, 0.55, 0.75] }),
-  ];
-  return {
-    geo: merge(parts),
-    look: { wave: [0.06, 2.2, 24], range: [0.22, 0.42, 0.08], flap: [7.5, 12, 0.38] },
-    scale: 1.18,
-  };
-}
-
-function octopus(def: CharacterDef): Built {
-  const p = palette(def);
-  const parts: THREE.BufferGeometry[] = [
-    // Bulbous expressive head mantle
-    ball(0.34, 0, 0.26, -0.04, p.body, [1.05, 1.18, 1.05]),
-    ball(0.24, 0, 0.14, 0.12, p.body, [1.1, 0.85, 0.95]),
-    // Spot highlights on mantle
-    ball(0.06, -0.18, 0.38, 0.12, p.finTip, [0.9, 1.1, 0.7]),
-    ball(0.06, 0.18, 0.38, 0.12, p.finTip, [0.9, 1.1, 0.7]),
-    // Big friendly eyes
-    ...eye(-1, 0.15, 0.18, 0.31, 0.068, { dir: [0.32, 0.05, 0.94] }),
-    ...eye(1, 0.15, 0.18, 0.31, 0.068, { dir: [0.32, 0.05, 0.94] }),
-  ];
-  // 8 radially splayed curling tentacles with sucker accents
-  for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * Math.PI * 2 + 0.2;
-    const tx = Math.sin(ang) * 0.24;
-    const tz = Math.cos(ang) * 0.24;
-    parts.push(
-      solid(
-        new THREE.ConeGeometry(0.082, 0.62, 10)
-          .rotateX(Math.PI + 0.42)
-          .rotateY(ang)
-          .translate(tx * 1.45, -0.18, tz * 1.45 - 0.08),
-        i % 2 === 0 ? p.body : p.fin
-      ),
-      ball(0.042, tx * 1.9, -0.38, tz * 1.9 - 0.14, p.accent, [1, 1, 1])
-    );
-  }
-  return {
-    geo: merge(parts),
-    look: { wave: [0.075, 2.8, 16], range: [0.16, 0.34, 0.12], flap: [9.0, 14, 0.26] },
-    rotation: [-0.45, 0, 0],
-    scale: 1.16,
-  };
-}
-
-function squid(def: CharacterDef): Built {
-  const p = palette(def);
-  const parts: THREE.BufferGeometry[] = [
-    // Sleek torpedo mantle & collar
-    solid(new THREE.ConeGeometry(0.24, 0.76, 16).rotateX(Math.PI / 2).translate(0, 0.04, 0.26), p.body),
-    ball(0.23, 0, 0.04, -0.06, p.body, [0.96, 0.96, 1.15]),
-    // Triangular arrow side fins near tip
-    solid(
-      softFin(
-        [
-          [0, 0.06],
-          [0.34, 0.34],
-          [0.02, 0.56],
-        ],
-        0.022
-      )
-        .rotateX(Math.PI / 2)
-        .translate(0, 0.04, 0.08),
-      p.finTip
-    ),
-    solid(
-      softFin(
-        [
-          [0, 0.06],
-          [-0.34, 0.34],
-          [-0.02, 0.56],
-        ],
-        0.022
-      )
-        .rotateX(Math.PI / 2)
-        .translate(0, 0.04, 0.08),
-      p.finTip
-    ),
-    // Large squid eyes
-    ...eye(-1, 0.18, 0.06, -0.14, 0.065, { dir: [0.85, 0.05, 0.5] }),
-    ...eye(1, 0.18, 0.06, -0.14, 0.065, { dir: [0.85, 0.05, 0.5] }),
-  ];
-  // 8 trailing arms + 2 longer club tentacles
-  for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * Math.PI * 2;
-    const ax = Math.cos(ang) * 0.11;
-    const ay = Math.sin(ang) * 0.11 + 0.04;
-    parts.push(
-      solid(
-        new THREE.ConeGeometry(0.045, 0.56, 8).rotateX(-Math.PI / 2).translate(ax, ay, -0.48),
-        i % 2 === 0 ? p.body : p.fin
-      )
-    );
-  }
-  for (const s of [-1, 1]) {
-    parts.push(
-      solid(new THREE.ConeGeometry(0.036, 0.82, 8).rotateX(-Math.PI / 2).translate(s * 0.09, 0.01, -0.62), p.finTip),
-      ball(0.055, s * 0.09, 0.01, -0.98, p.accent, [0.8, 0.7, 1.5])
-    );
-  }
-  return {
-    geo: merge(parts),
-    look: { wave: [0.06, 3.0, 20], range: [0.18, 0.36, 0.1], flap: [10.0, 15, 0.22] },
-    scale: 1.18,
   };
 }
 
