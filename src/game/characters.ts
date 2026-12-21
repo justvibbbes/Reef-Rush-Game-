@@ -94,8 +94,58 @@ export const CHARACTERS: CharacterDef[] = [
 
 export const DEFAULT_CHARACTER_ID = "coral";
 
+
+export interface ColorVariant {
+  id: string;
+  name: string;
+  colors?: { body: string; accent: string; fin: string };
+}
+
+export const COLOR_VARIANTS: readonly ColorVariant[] = [
+  { id: "default", name: "Original" },
+  { id: "cyan", name: "Electric Cyan", colors: { body: "#00D4FF", accent: "#FFFFFF", fin: "#0066CC" } },
+  { id: "coral", name: "Sunset Coral", colors: { body: "#FF5E5B", accent: "#FFE66D", fin: "#FF2A6D" } },
+  { id: "gold", name: "Golden Reef", colors: { body: "#FFB703", accent: "#FFF3B0", fin: "#FB8500" } },
+  { id: "amethyst", name: "Royal Amethyst", colors: { body: "#9B5DE5", accent: "#F15BB5", fin: "#5A189A" } },
+  { id: "lime", name: "Neon Lime", colors: { body: "#38B000", accent: "#CCFF33", fin: "#007200" } },
+  { id: "crimson", name: "Crimson Tide", colors: { body: "#D90429", accent: "#FFD166", fin: "#8D0801" } },
+  { id: "obsidian", name: "Midnight Abyss", colors: { body: "#1D2D44", accent: "#00F5D4", fin: "#3E5C76" } },
+];
+
+const COLOR_MAP_KEY = "reef-rush:color-variants";
+
+export function getSavedColorMap(): Record<string, string> {
+  try {
+    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(COLOR_MAP_KEY) : null;
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getCharacterColorId(charId: string): string {
+  return getSavedColorMap()[charId] ?? "default";
+}
+
+export function setCharacterColorId(charId: string, variantId: string): void {
+  try {
+    const map = getSavedColorMap();
+    if (variantId === "default") delete map[charId];
+    else map[charId] = variantId;
+    localStorage.setItem(COLOR_MAP_KEY, JSON.stringify(map));
+  } catch {}
+}
+
+export function applyColorVariant(base: CharacterDef, variantId?: string): CharacterDef {
+  const vid = variantId ?? getCharacterColorId(base.id);
+  const found = COLOR_VARIANTS.find((v) => v.id === vid);
+  if (!found || !found.colors) return base;
+  return { ...base, colors: found.colors };
+}
+
 export function getCharacter(id: string): CharacterDef {
-  return CHARACTERS.find((c) => c.id === id) ?? (CHARACTERS[0] as CharacterDef);
+  const base = CHARACTERS.find((c) => c.id === id) ?? (CHARACTERS[0] as CharacterDef);
+  return applyColorVariant(base);
 }
 
 /** Price in US dollars; 0 for free base characters. */

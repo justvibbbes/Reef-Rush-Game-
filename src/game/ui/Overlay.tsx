@@ -1,9 +1,10 @@
+import * as React from "react";
 import { Lock, Magnet, Pause, Play, Circle, Star, TriangleAlert, Volume2, VolumeX, Check, Fish, Target, Gift, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { CATEGORIES, CHARACTERS, getCharacter, isOwned, priceOf, type CharacterDef } from "../characters";
+import { CATEGORIES, CHARACTERS, COLOR_VARIANTS, getCharacter, getCharacterColorId, isOwned, priceOf, setCharacterColorId, type CharacterDef } from "../characters";
 import {
   backToMenu, claimGoal, closeGoals, closeShop, openGoals, openShop, play, previewCharacter, purchaseCharacter, restoreCharacterPurchases, selectCharacter, toggleMute, togglePause,
 } from "../session";
@@ -272,6 +273,8 @@ function Shop() {
   const preview = useUi((s) => s.preview);
   const selected = useUi((s) => s.selected);
   const purchased = useUi((s) => s.purchased);
+  const [colorTick, setColorTick] = React.useState(0);
+  void colorTick;
   const current = getCharacter(preview);
   const owned = isOwned(current, purchased);
 
@@ -286,6 +289,26 @@ function Shop() {
           <div className="min-w-0">
             <h2 className="truncate font-display text-3xl leading-tight text-accent">{current.name}</h2>
             <p className="line-clamp-2 text-sm font-bold text-muted-foreground">{current.blurb}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {COLOR_VARIANTS.map((v) => {
+                    const active = getCharacterColorId(current.id) === v.id;
+                    const bg = v.colors ? v.colors.body : current.colors.body;
+                    const ring = v.colors ? v.colors.accent : current.colors.accent;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        title={v.name}
+                        onClick={() => {
+                          setCharacterColorId(current.id, v.id);
+                          setColorTick((n) => n + 1);
+                        }}
+                        style={{ backgroundColor: bg, borderColor: active ? "#FFFFFF" : ring }}
+                        className={`h-6 w-6 rounded-full border-2 transition-transform ${active ? "scale-115 ring-2 ring-white" : "opacity-85 hover:opacity-100"}`}
+                      />
+                    );
+                  })}
+                </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {owned ? (
