@@ -2,8 +2,8 @@
 
 export const PREMIUM_PRICE = 1.99;
 
-export type CategoryId = "fish" | "seahorses" | "turtles" | "jellyfish";
-export type CreatureKind = "fish" | "seahorse" | "turtle" | "jelly";
+export type CategoryId = "fish" | "turtles" | "jellyfish";
+export type CreatureKind = "fish" | "turtle" | "jelly";
 
 export interface CharacterDef {
   id: string;
@@ -19,7 +19,6 @@ export interface CharacterDef {
 
 export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: "fish", label: "Fish" },
-  { id: "seahorses", label: "Seahorses" },
   { id: "turtles", label: "Turtles" },
   { id: "jellyfish", label: "Jellyfish" },
 ];
@@ -39,14 +38,8 @@ export const CHARACTERS: CharacterDef[] = [
     colors: { body: "#d9b56b", accent: "#fff6dc", fin: "#b98a3c" }, shape: { round: true, spikes: true } },
   { id: "blaze", name: "Blaze", blurb: "A fiery betta with a dramatic tail.", category: "fish", kind: "fish", free: false,
     colors: { body: "#d81e5b", accent: "#5b2a9d", fin: "#8a2be2" }, shape: { longFins: true, tall: 1.05 } },
-  // Seahorses
-  { id: "goldie", name: "Goldie", blurb: "A golden seahorse with a royal crown.", category: "seahorses", kind: "seahorse", free: false,
-    colors: { body: "#f4b41a", accent: "#fff0b3", fin: "#ff8a3c" } },
-  { id: "rosa", name: "Rosa", blurb: "A rosy seahorse who gallops the currents.", category: "seahorses", kind: "seahorse", free: false,
-    colors: { body: "#ff6f91", accent: "#ffd1dc", fin: "#ffa3b8" } },
-  { id: "midnight", name: "Midnight", blurb: "A violet seahorse from the deep reef.", category: "seahorses", kind: "seahorse", free: false,
-    colors: { body: "#6a4bd8", accent: "#c7b8ff", fin: "#3fd0e0" } },
-  // Turtles
+
+// Turtles
   { id: "mossy", name: "Mossy", blurb: "A laid-back green sea turtle.", category: "turtles", kind: "turtle", free: false,
     colors: { body: "#7fcf6a", accent: "#2f7d46", fin: "#215c34" } },
   { id: "amber", name: "Amber", blurb: "A hawksbill with a honey-gold shell.", category: "turtles", kind: "turtle", free: false,
