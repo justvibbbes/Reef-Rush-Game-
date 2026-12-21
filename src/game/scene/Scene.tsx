@@ -326,8 +326,8 @@ function useObstacleGeometries() {
     ...barnacle(-0.84, 0.08, 0.76, 1.15),
     ...barnacle(-0.73, 0.06, 0.81, 0.85),
     ...barnacle(0.82, 0.08, 0.76, 1.05),
-    ...tiltLid(barnacle(-0.68, 1.34, 0.18, 0.95)[0]),
-    ...tiltLid(barnacle(-0.68, 1.34, 0.18, 0.95)[1]),
+    tiltLid(barnacle(-0.68, 1.34, 0.18, 0.95)[0]),
+    tiltLid(barnacle(-0.68, 1.34, 0.18, 0.95)[1]),
   ];
   const chest = merge(chestParts);
     // High: a shipwreck gate to dive under.
