@@ -921,6 +921,9 @@ export function Scene({ onReady }: { onReady: () => void }) {
       <instancedMesh ref={full} args={[geos.full, mats.full, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={puffer} args={[geos.puffer, mats.puffer, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={jelly} args={[geos.jelly, mats.jelly, MAX_OBSTACLES]} frustumCulled={false} />
+      <instancedMesh ref={urchin} args={[geos.urchin, mats.urchin, MAX_OBSTACLES]} frustumCulled={false} />
+      <instancedMesh ref={net} args={[geos.net, mats.net, MAX_OBSTACLES]} frustumCulled={false} />
+      <instancedMesh ref={trap} args={[geos.trap, mats.trap, MAX_OBSTACLES]} frustumCulled={false} />
       <instancedMesh ref={pearls} args={[undefined, mats.pearl, MAX_PEARLS]} frustumCulled={false}>
         <sphereGeometry args={[0.27, 20, 14]} />
       </instancedMesh>
