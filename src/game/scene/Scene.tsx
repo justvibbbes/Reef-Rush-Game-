@@ -466,43 +466,52 @@ export function Scene({ onReady }: { onReady: () => void }) {
     // 2. World
     world.update(r.scroll, t, live ? dt : 0, speed, game.phase === "menu" ? 0 : game.distance);
 
-    // 3. Player
-    const p = player.current;
-    if (p) {
-      const bob = Math.sin(t * 3) * 0.06;
-      p.position.set(game.x + (game.diveAmount > 0.01 ? Math.sin(t * 22) * game.diveAmount * 0.14 : 0), game.y + bob, 0);
-      const lean = ((LANE_X[game.lane] ?? 0) - game.x) * 0.28;
-      const slideRock = game.diveAmount > 0.01 ? Math.sin(t * 22) * game.diveAmount * 0.48 : 0;
-      const shimmy = Math.sin(t * 28) * Math.min(1, Math.abs(lean) * 3.5) * 0.2 + slideRock;
-      p.rotation.set(THREE.MathUtils.clamp(game.vy * 0.05 - game.diveAmount * 0.15, -0.6, 0.6), -lean * 0.6, -lean);
-      const thrust = game.phase === "running" ? THREE.MathUtils.clamp(Math.abs(game.vy) * 0.014 + Math.abs(lean) * 0.1, 0, 0.15) : 0;
-      const dive = game.phase === "running" ? game.diveAmount : 0;
-      const targetX = 1.3 * (1 - thrust * 0.4 + dive * 0.08);
-      const targetY = 1.3 * (1 - thrust * 0.6 - dive * 0.17);
-      const targetZ = 1.3 * (1 + thrust + dive * 0.14);
-      const smooth = 1 - Math.exp(-12 * dt);
-      p.scale.x += (targetX - p.scale.x) * smooth;
-      p.scale.y += (targetY - p.scale.y) * smooth;
-      p.scale.z += (targetZ - p.scale.z) * smooth;
-      // Hidden once swallowed; blinks while it cannot be hit after a stumble.
-      const blink = game.phase === "running" && game.safe > 0 && Math.floor(t * 16) % 2 === 0;
-      p.visible = !(game.phase === "over" && game.sharkGap < 2.6) && !blink;
-    }
-    const bub = bubble.current;
-    if (bub) {
-      // Always drawn (tiny when off) so its shader is ready before the first shield.
-      const left = game.phase === "running" ? game.powers.shield : 0;
-      const fading = left > 0 && left < 2 && Math.floor(t * 10) % 2 === 0;
-      bub.position.set(game.x, game.y, 0);
-      bub.scale.setScalar(left > 0 && !fading ? 1.22 + Math.sin(t * 6) * 0.04 : 0.001);
-    }
+    // 3. Player — crisp Subway Surfers-style banking, grounded weight, and smooth swim cadence
+      const p = player.current;
+      if (p) {
+        const isRunning = game.phase === "running";
+        const speedNorm = isRunning ? THREE.MathUtils.clamp((game.speed - 14) / 22, 0, 1) : 0;
+        const swimFreq = isRunning ? 5.2 + speedNorm * 3.4 : 2.6;
+        const bob = Math.sin(t * swimFreq) * (isRunning ? 0.045 : 0.035);
+        const dive = isRunning ? game.diveAmount : 0;
+        p.position.set(game.x, game.y + bob - dive * 0.12, 0);
 
-    // 4. Shark
+        const laneDelta = (LANE_X[game.lane] ?? 0) - game.x;
+        const bank = THREE.MathUtils.clamp(laneDelta * 0.34, -0.42, 0.42);
+        const targetPitch = THREE.MathUtils.clamp(game.vy * 0.036 - dive * 0.34, -0.45, 0.48);
+        const targetYaw = -bank * 0.48 + Math.sin(t * swimFreq) * (isRunning ? 0.035 : 0.015);
+        const targetRoll = -bank + Math.cos(t * swimFreq) * (isRunning ? 0.025 : 0.01);
+        const rotSmooth = 1 - Math.exp(-18 * dt);
+        p.rotation.x += (targetPitch - p.rotation.x) * rotSmooth;
+        p.rotation.y += (targetYaw - p.rotation.y) * rotSmooth;
+        p.rotation.z += (targetRoll - p.rotation.z) * rotSmooth;
+
+        const jumpStretch = isRunning ? THREE.MathUtils.clamp(Math.abs(game.vy) * 0.0045, 0, 0.065) : 0;
+        const bankStretch = isRunning ? Math.min(0.03, Math.abs(bank) * 0.06) : 0;
+        const targetX = 1.3 * (1 - jumpStretch * 0.35 + dive * 0.06);
+        const targetY = 1.3 * (1 + jumpStretch * 0.55 - dive * 0.11);
+        const targetZ = 1.3 * (1 + bankStretch + dive * 0.08);
+        const scaleSmooth = 1 - Math.exp(-16 * dt);
+        p.scale.x += (targetX - p.scale.x) * scaleSmooth;
+        p.scale.y += (targetY - p.scale.y) * scaleSmooth;
+        p.scale.z += (targetZ - p.scale.z) * scaleSmooth;
+      }
+
+      const bub = bubble.current;
+      if (bub) {
+        const left = game.phase === "running" ? game.powers.shield : 0;
+        const fading = left > 0 && left < 2 && Math.floor(t * 10) % 2 === 0;
+        bub.position.set(game.x, game.y, 0);
+        bub.scale.setScalar(left > 0 && !fading ? 1.22 + Math.sin(t * 6) * 0.04 : 0.001);
+      }
+
+      // 4. Shark
     const sh = shark.current;
     if (sh?.group) {
       r.sharkX += (game.x - r.sharkX) * (1 - Math.exp(-3 * dt));
       sh.group.position.set(r.sharkX, 1.45 + Math.sin(t * 2.2) * 0.12, game.sharkGap);
-      sh.group.rotation.y = Math.sin(t * 7) * -0.05;
+      sh.group.rotation.y = Math.sin(t * 4.2) * -0.045;
+        sh.group.rotation.z = Math.cos(t * 4.2) * 0.03;
       const bite = game.phase === "over" ? 1 : THREE.MathUtils.clamp((5 - game.sharkGap) / 2, 0, 1) * (0.5 + 0.5 * Math.sin(t * 9));
       const lunge = game.phase === "running" ? THREE.MathUtils.clamp((4 - game.sharkGap) / 2, 0, 1) : 0;
       sh.animate(t, bite, lunge);
