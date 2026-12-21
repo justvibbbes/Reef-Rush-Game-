@@ -4,7 +4,7 @@ import StoreKit
 import WebKit
 
 final class TideRushIAPHandler: NSObject, WKScriptMessageHandler {
-    static let productID = "com.declancranley.reefrush.character_unlock"
+    static let productID = "com.declancranley.reefrush.single_character_unlock"
     static let storageKey = "tide_rush_unlocked_characters"
     weak var webView: WKWebView?
 
