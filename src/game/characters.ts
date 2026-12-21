@@ -29,6 +29,43 @@ export const CHARACTERS: CharacterDef[] = [
     colors: { body: "#ff7a1a", accent: "#ffffff", fin: "#ff9a3c" }, shape: { stripes: 3 } },
   { id: "indigo", name: "Indigo", blurb: "A cool blue tang with a sunny tail.", category: "fish", kind: "fish", free: true,
     colors: { body: "#2a6cf0", accent: "#111a3a", fin: "#ffd43b" }, shape: { stripes: 1, tall: 1.1 } },
+
+  // Fish - additional vibrant colorways
+  { id: 'mandarin', name: 'Mandarin', blurb: 'A psychedelic turquoise-and-orange reef dragonet.', category: 'fish', kind: 'fish', free: false,
+    colors: { body: '#00b4d8', accent: '#ff6b00', fin: '#3a86ff' }, shape: { stripes: 3, longFins: true } },
+  { id: 'gramma', name: 'Gramma', blurb: 'Half electric violet, half bright sunset gold.', category: 'fish', kind: 'fish', free: false,
+    colors: { body: '#7c2ae8', accent: '#ffb703', fin: '#ff8500' }, shape: { stripes: 1 } },
+  { id: 'lionfish', name: 'Lionfish', blurb: 'Bold crimson-and-cream striped reef royalty.', category: 'fish', kind: 'fish', free: false,
+    colors: { body: '#d62828', accent: '#fff3e0', fin: '#f77f00' }, shape: { stripes: 3, spikes: true, longFins: true } },
+  { id: 'emerald', name: 'Parrot', blurb: 'A tropical emerald-and-rose coral nibbler.', category: 'fish', kind: 'fish', free: false,
+    colors: { body: '#00d2b8', accent: '#ff6b9d', fin: '#38b000' }, shape: { tall: 1.15 } },
+  { id: 'koi', name: 'Goldie', blurb: 'A shimmering 24-karat gold-and-pearl swimmer.', category: 'fish', kind: 'fish', free: false,
+    colors: { body: '#fbbf24', accent: '#ffffff', fin: '#f97316' }, shape: { stripes: 2, longFins: true } },
+
+  // Turtles - additional vibrant colorways
+  { id: 'emerald_t', name: 'Jade', blurb: 'A bright jade-green coastal reef sprinter.', category: 'turtles', kind: 'turtle', free: false,
+    colors: { body: '#34d399', accent: '#059669', fin: '#065f46' } },
+  { id: 'coral_t', name: 'Sunset', blurb: 'A warm coral-orange shell with golden flippers.', category: 'turtles', kind: 'turtle', free: false,
+    colors: { body: '#fb923c', accent: '#c2410c', fin: '#facc15' } },
+  { id: 'amethyst_t', name: 'Amethyst', blurb: 'A royal-violet deep-water shell guardian.', category: 'turtles', kind: 'turtle', free: false,
+    colors: { body: '#c084fc', accent: '#6b21a8', fin: '#38bdf8' } },
+  { id: 'crimson_t', name: 'Ruby', blurb: 'A bold ruby-red shell with sunlit gold trim.', category: 'turtles', kind: 'turtle', free: false,
+    colors: { body: '#f87171', accent: '#991b1b', fin: '#fbbf24' } },
+  { id: 'lagoon_t', name: 'Lagoon', blurb: 'A tropical turquoise-and-lime island swimmer.', category: 'turtles', kind: 'turtle', free: false,
+    colors: { body: '#2dd4bf', accent: '#0f766e', fin: '#84cc16' } },
+
+  // Jellyfish - additional vibrant colorways
+  { id: 'solar_j', name: 'Sunburst', blurb: 'A radiant golden-amber bell with fiery ribbons.', category: 'jellyfish', kind: 'jelly', free: false,
+    colors: { body: '#facc15', accent: '#fef3c7', fin: '#f97316' } },
+  { id: 'prism_j', name: 'Prism', blurb: 'An iridescent violet-and-cyan bioluminescent drifter.', category: 'jellyfish', kind: 'jelly', free: false,
+    colors: { body: '#c084fc', accent: '#f3e8ff', fin: '#22d3ee' } },
+  { id: 'ruby_j', name: 'Crimson', blurb: 'A glowing ruby-coral bell with trailing silk.', category: 'jellyfish', kind: 'jelly', free: false,
+    colors: { body: '#fb7185', accent: '#ffe4e6', fin: '#e11d48' } },
+  { id: 'mint_j', name: 'Mint', blurb: 'A cool seafoam-emerald lagoon floater.', category: 'jellyfish', kind: 'jelly', free: false,
+    colors: { body: '#34d399', accent: '#d1fae5', fin: '#10b981' } },
+  { id: 'cobalt_j', name: 'Cobalt', blurb: 'An electric sapphire-blue midnight sparkler.', category: 'jellyfish', kind: 'jelly', free: false,
+    colors: { body: '#60a5fa', accent: '#dbeafe', fin: '#2563eb' } },
+
   { id: "sunny", name: "Sunny", blurb: "A bright yellow tang built for speed.", category: "fish", kind: "fish", free: true,
     colors: { body: "#ffd21f", accent: "#fff3a6", fin: "#ffb400" }, shape: { tall: 1.25 } },
   // Fish — premium
