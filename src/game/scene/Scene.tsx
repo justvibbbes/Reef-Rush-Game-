@@ -59,24 +59,96 @@ function usePowerGeometries(): Record<PowerKind, THREE.BufferGeometry> {
       paint(new THREE.SphereGeometry(0.4, 28, 18), "#9cecff"),
       paint(new THREE.SphereGeometry(0.075, 12, 8).scale(0.6, 1.5, 0.35).rotateZ(-0.5).translate(-0.17, 0.22, 0.29), "#ffffff"),
     ]);
-    // Double score: a slender orange sea star with long, pointed arms.
-    const outline = new THREE.Shape();
-    for (let i = 0; i < 10; i++) {
-      const a = Math.PI / 2 + i * Math.PI / 5;
-      const r = i % 2 ? 0.15 : 0.57;
-      const x = Math.cos(a) * r, y = Math.sin(a) * r;
-      if (i === 0) outline.moveTo(x, y); else outline.lineTo(x, y);
-    }
-    outline.closePath();
-    const starParts = [paint(new THREE.ExtrudeGeometry(outline, { depth: 0.045, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.012, bevelSegments: 2 }).translate(0, 0, -0.0225), "#ff670a")];
-    for (const side of [-1, 1]) for (let arm = 0; arm < 5; arm++) {
-      const a = Math.PI / 2 + arm * Math.PI * 2 / 5;
-      for (let dot = 1; dot <= 5; dot++) {
-        const r = dot * 0.08;
-        starParts.push(paint(new THREE.SphereGeometry(0.012, 6, 4).scale(1, 1, 0.45).translate(Math.cos(a) * r, Math.sin(a) * r, side * 0.035), "#ffbf65"));
+    // Double score: smaller, plump, organic 3D sea star sculpted like the pufferfish
+  const starBody = "#ff6b2b";
+  const starDeep = "#e64815";
+  const starBelly = "#ffd199";
+  const starBump = "#fff1c9";
+  const starBumpTip = "#ffaa4c";
+
+  const starParts: THREE.BufferGeometry[] = [
+    // Plump central dome cushion (thicker Z-profile)
+    paint(new THREE.SphereGeometry(0.185, 18, 14).scale(1.0, 1.0, 0.72), starBody),
+    // Slightly paler creamy-amber underside cushion
+    paint(new THREE.SphereGeometry(0.155, 14, 10).scale(1.0, 1.0, 0.45).translate(0, 0, -0.055), starBelly),
+    // Central ring of raised puffer-style dorsal tubercles on front & back
+    ...[-1, 1].flatMap((side) => [
+      paint(new THREE.SphereGeometry(0.026, 8, 6).translate(0, 0, side * 0.132), starBump),
+      ...[0, 1, 2, 3, 4].map((k) => {
+        const ka = Math.PI / 2 - k * Math.PI * 2 / 5 + Math.PI / 5;
+        return paint(
+          new THREE.SphereGeometry(0.021, 8, 6).translate(Math.cos(ka) * 0.085, Math.sin(ka) * 0.085, side * 0.118),
+          starBumpTip
+        );
+      }),
+    ]),
+  ];
+
+  // 5 plump, organically tapered 3D arms with subtle natural tip curl & raised tubercle rows
+  const armSteps = 7;
+  const maxReach = 0.43; // smaller, punchier silhouette than the old 0.57 skinny arms
+  for (let arm = 0; arm < 5; arm++) {
+    const a = Math.PI / 2 - arm * Math.PI * 2 / 5;
+    const cosA = Math.cos(a);
+    const sinA = Math.sin(a);
+    const perpX = -sinA;
+    const perpY = cosA;
+
+    for (let st = 0; st < armSteps; st++) {
+      const t = st / (armSteps - 1); // 0 at base -> 1 at rounded tip
+      const dist = 0.11 + t * (maxReach - 0.11);
+      // Organic fleshy taper: thick base, smooth taper, rounded tip
+      const radXY = 0.125 * Math.pow(1 - t * 0.76, 0.85);
+      const radZ = 0.105 * Math.pow(1 - t * 0.72, 0.82);
+      // Gentle organic forward curl toward the tip so it feels alive
+      const zCurl = Math.pow(t, 2.1) * 0.038;
+      const cx = cosA * dist;
+      const cy = sinA * dist;
+      const segColor = t > 0.72 ? starDeep : starBody;
+
+      starParts.push(
+        paint(
+          new THREE.SphereGeometry(1, 12, 10)
+            .scale(radXY * 1.18, radXY * 0.96, radZ)
+            .rotateZ(a)
+            .translate(cx, cy, zCurl),
+          segColor
+        )
+      );
+
+      // Pronounced puffer-like dorsal & side bumps along each arm
+      if (st < armSteps - 1) {
+        const bumpR = 0.023 * (1 - t * 0.45);
+        for (const side of [-1, 1]) {
+          // Spine tubercle
+          starParts.push(
+            paint(
+              new THREE.SphereGeometry(bumpR, 8, 6).translate(cx, cy, zCurl + side * (radZ * 0.94)),
+              st % 2 === 0 ? starBump : starBumpTip
+            )
+          );
+          // Paired side margin papillae (like real sea star / puffer spikes)
+          if (st >= 1 && st <= 4) {
+            const sideOff = radXY * 0.78;
+            for (const lat of [-1, 1]) {
+              starParts.push(
+                paint(
+                  new THREE.SphereGeometry(bumpR * 0.78, 7, 5).translate(
+                    cx + perpX * sideOff * lat,
+                    cy + perpY * sideOff * lat,
+                    zCurl + side * (radZ * 0.45)
+                  ),
+                  starBumpTip
+                )
+              );
+            }
+          }
+        }
       }
     }
-    const double = merge(starParts);
+  }
+
+  const double = merge(starParts);
     return { magnet, shield, double };
   }, []);
 }
