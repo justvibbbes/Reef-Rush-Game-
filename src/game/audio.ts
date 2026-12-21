@@ -194,28 +194,46 @@ export const sfx = {
   pop: () => { duckMusic(); tone(1000, 180, 0.16, "sine", 0.18); },
   boxBreak: () => {
     duckMusic();
-    noiseBurst(0.24, 1400, "bandpass", 0.34);
-    tone(230, 62, 0.16, "square", 0.2);
-    setTimeout(() => { noiseBurst(0.18, 950, "bandpass", 0.25); tone(165, 48, 0.14, "triangle", 0.18); }, 55);
+    noiseBurst(0.22, 1350, "bandpass", 0.36);
+    tone(220, 58, 0.16, "square", 0.22);
+    setTimeout(() => { noiseBurst(0.18, 920, "bandpass", 0.28); tone(155, 44, 0.14, "triangle", 0.18); }, 60);
+  },
+  boardsSnap: () => {
+    duckMusic();
+    noiseBurst(0.09, 3600, "highpass", 0.34);
+    tone(980, 190, 0.11, "sawtooth", 0.24);
+    setTimeout(() => {
+      noiseBurst(0.11, 2900, "highpass", 0.3);
+      tone(740, 150, 0.12, "square", 0.22);
+      tone(310, 85, 0.15, "triangle", 0.18);
+    }, 55);
   },
   anchorClang: () => {
     duckMusic();
-    tone(540, 528, 0.55, "triangle", 0.24);
-    tone(812, 804, 0.45, "sine", 0.2);
-    tone(1265, 1250, 0.32, "sine", 0.14);
-    noiseBurst(0.05, 3200, "highpass", 0.22);
+    noiseBurst(0.05, 3400, "highpass", 0.28);
+    tone(310, 298, 0.62, "triangle", 0.26);
+    tone(540, 526, 0.58, "triangle", 0.26);
+    tone(812, 802, 0.48, "sine", 0.22);
+    tone(1265, 1255, 0.36, "sine", 0.16);
   },
   pufferDeflate: () => {
     duckMusic();
-    noiseBurst(0.38, 2200, "bandpass", 0.26);
-    tone(880, 145, 0.36, "sine", 0.22);
-    tone(620, 110, 0.32, "triangle", 0.14);
+    noiseBurst(0.36, 2400, "bandpass", 0.28);
+    tone(920, 180, 0.32, "sine", 0.22);
+    setTimeout(() => {
+      tone(340, 125, 0.38, "sawtooth", 0.18);
+      tone(345, 122, 0.38, "triangle", 0.16);
+    }, 110);
   },
   jellySting: () => {
     duckMusic();
-    tone(1480, 260, 0.26, "sawtooth", 0.2);
-    tone(980, 190, 0.24, "square", 0.14);
-    noiseBurst(0.16, 3600, "highpass", 0.18);
+    noiseBurst(0.2, 4200, "highpass", 0.28);
+    tone(2100, 320, 0.24, "sawtooth", 0.24);
+    tone(1180, 210, 0.24, "square", 0.18);
+    setTimeout(() => {
+      noiseBurst(0.12, 3800, "highpass", 0.22);
+      tone(1650, 280, 0.16, "sawtooth", 0.18);
+    }, 75);
   },
   crash: () => {
     duckMusic();
