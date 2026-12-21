@@ -368,8 +368,17 @@ export function buildCreature(def: CharacterDef): Built {
 export function Creature({ def }: { def: CharacterDef }) {
   const made = useMemo(() => {
     const b = buildCreature(def);
-    return { ...b, mat: swimMaterial(b.look), faceMat: new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.26, metalness: 0, emissive: "#ffffff", emissiveIntensity: 0.06,
+    return { ...b, mat: swimMaterial(b.look), faceMat: new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.22,
+      metalness: 0.02,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.16,
+      sheen: 0.35,
+      sheenRoughness: 0.45,
+      sheenColor: new THREE.Color('#7ee8ff'),
+      emissive: '#a8ecff',
+      emissiveIntensity: 0.075,
     }) };
   }, [def]);
   useEffect(

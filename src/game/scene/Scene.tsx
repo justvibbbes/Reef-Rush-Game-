@@ -284,6 +284,14 @@ export function Scene({ onReady }: { onReady: () => void }) {
   const world = useMemo<WorldApi>(() => ({ update: () => {} }), []);
   const player = useRef<THREE.Group>(null);
   const shark = useRef<SharkHandle>(null);
+  const introTimer = useRef(0);
+  const prevPhase = useRef(ui.get().phase);
+  const planks = useRef<THREE.InstancedMesh>(null);
+  const plankPool = useRef<{ pos: THREE.Vector3; vel: THREE.Vector3; rot: THREE.Euler; rvel: THREE.Vector3; life: number }[]>([]);
+  const pufferFly = useRef<THREE.Mesh>(null);
+  const pufferState = useRef({ active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0 });
+  const jellyZap = useRef<THREE.Mesh>(null);
+  const jellyState = useRef({ life: 0, pos: new THREE.Vector3() });
   const low = useRef<THREE.InstancedMesh>(null);
   const high = useRef<THREE.InstancedMesh>(null);
   const full = useRef<THREE.InstancedMesh>(null);
@@ -356,6 +364,10 @@ export function Scene({ onReady }: { onReady: () => void }) {
   };
 
   useFrame((state, rawDt) => {
+    if (game.phase === "running" && prevPhase.current !== "running") {
+      introTimer.current = 2.1;
+    }
+    prevPhase.current = game.phase;
     const r = run.current;
     const dt = Math.min(rawDt, 0.05);
     const u = ui.get();
@@ -373,9 +385,41 @@ export function Scene({ onReady }: { onReady: () => void }) {
         if (e === "stumble") {
           const hitLook = game.lastHit ? lookOf(game.lastHit) : "low";
         if (hitLook === "full") sfx.anchorClang();
-        else if (hitLook === "puffer") sfx.pufferDeflate();
-        else if (hitLook === "jelly") sfx.jellySting();
-        else sfx.boxBreak();
+        else if (hitLook === "puffer") {
+          sfx.pufferDeflate();
+          pufferState.current.active = true;
+          pufferState.current.life = 1.0;
+          pufferState.current.pos.set(game.x, 0.32, -0.5);
+          pufferState.current.vel.set((Math.random() < 0.5 ? -1 : 1) * 5.8, 0, -4.5);
+        }
+        else if (hitLook === "jelly") {
+          sfx.jellySting();
+          jellyState.current.life = 1.0;
+          jellyState.current.pos.set(game.x, 0, -0.5);
+        }
+        else if ((game.lastHit ? lookOf(game.lastHit) : "low") === "puffer") {
+          sfx.pufferDeflate();
+          pufferState.current.active = true;
+          pufferState.current.life = 1.0;
+          pufferState.current.pos.set(game.x, game.y + 0.5, -0.5);
+          pufferState.current.vel.set((Math.random() < 0.5 ? -1 : 1) * 7.5, 5.5, -6.5);
+          burst([1.0, 0.85, 0.25], 24, game.x, game.y + 0.5, 6.5, 0.6, 0.14);
+        } else if ((game.lastHit ? lookOf(game.lastHit) : "low") === "jelly") {
+          sfx.jellySting();
+          jellyState.current.life = 1.0;
+          jellyState.current.pos.set(game.x, 0, -0.5);
+        } else {
+          sfx.boxBreak();
+          for (let k = 0; k < 18; k++) {
+            plankPool.current.push({
+              pos: new THREE.Vector3(game.x + (Math.random() - 0.5) * 1.1, game.y + 0.3 + Math.random() * 1.1, -0.5 + (Math.random() - 0.5) * 0.6),
+              vel: new THREE.Vector3((Math.random() - 0.5) * 9, 3.5 + Math.random() * 5.5, -2.5 - Math.random() * 5),
+              rot: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6),
+              rvel: new THREE.Vector3((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18),
+              life: 1.0,
+            });
+          }
+        }
                   r.shake = 0.32;
           burst(DEBRIS, 24, game.x, game.y, 5.5, 0.75, 0.13);
           setDanger(true);
@@ -619,6 +663,66 @@ export function Scene({ onReady }: { onReady: () => void }) {
       fm.instanceMatrix.needsUpdate = true;
     }
 
+    // 6b. Wood planks, deflating pufferfish blow-away & electric jellyfish sting aura
+    if (planks.current) {
+      const active = plankPool.current;
+      for (let i = active.length - 1; i >= 0; i--) {
+        const p = active[i];
+        if (!p) continue;
+        p.life -= dt * 1.1;
+        if (p.life <= 0) { active.splice(i, 1); continue; }
+        p.vel.y -= 14 * dt;
+        p.pos.addScaledVector(p.vel, dt);
+        p.rot.x += p.rvel.x * dt;
+        p.rot.y += p.rvel.y * dt;
+        p.rot.z += p.rvel.z * dt;
+      }
+      for (let i = 0; i < 54; i++) {
+        const p = active[i];
+        if (p) {
+          r.dummy.position.copy(p.pos);
+          r.dummy.rotation.copy(p.rot);
+          r.dummy.scale.setScalar(Math.max(0.01, p.life));
+        } else {
+          r.dummy.position.set(0, -999, 0);
+          r.dummy.scale.setScalar(0.001);
+        }
+        r.dummy.updateMatrix();
+        planks.current.setMatrixAt(i, r.dummy.matrix);
+      }
+      planks.current.instanceMatrix.needsUpdate = true;
+    }
+    if (pufferFly.current) {
+      const pf = pufferState.current;
+      if (pf.active && pf.life > 0) {
+        pf.life -= dt * 1.1;
+        pf.pos.x += pf.vel.x * dt;
+        pufferFly.current.visible = true;
+        pufferFly.current.position.set(pf.pos.x, 0.65, pf.pos.z);
+        pufferFly.current.scale.set(1, 1, 1);
+        // Roll off the lane to the left or right without changing the pufferfish model
+        const dir = pf.vel.x >= 0 ? -1 : 1;
+        pufferFly.current.rotation.z += dir * 14 * dt;
+      } else {
+        pf.active = false;
+        pufferFly.current.visible = false;
+        pufferFly.current.rotation.set(0, 0, 0);
+      }
+    }
+    if (jellyZap.current) {
+      const jz = jellyState.current;
+      if (jz.life > 0) {
+        jz.life = Math.max(0, jz.life - dt * 1.6);
+        jellyZap.current.visible = true;
+        // Stay completely stationary where hit
+        jellyZap.current.position.copy(jz.pos);
+        jellyZap.current.rotation.set(0, 0, 0);
+        jellyZap.current.scale.set(1, 1, 1);
+      } else {
+        jellyZap.current.visible = false;
+      }
+    }
+
     // 7. Camera
     const cam = state.camera as THREE.PerspectiveCamera;
     const portrait = state.size.width < state.size.height;
@@ -637,6 +741,21 @@ export function Scene({ onReady }: { onReady: () => void }) {
       const lift = game.phase === "running" ? THREE.MathUtils.clamp((SHARK_LIFT_GAP - game.sharkGap) / 2.4, 0, 1) : 0;
       r.pos.set(game.x * 0.55, (portrait ? 5.6 : 4.3) + lift * 1.7, (portrait ? 10.2 : 7.6) + lift * 1.4);
       r.want.set(game.x * 0.45, 1.4, -9);
+      if (introTimer.current > 0 && game.phase === "running") {
+        introTimer.current = Math.max(0, introTimer.current - dt);
+        const p = 1 - introTimer.current / 2.1;
+        const ease = 1 - Math.pow(1 - p, 3);
+        r.pos.set(
+          THREE.MathUtils.lerp(2.6, r.pos.x, ease),
+          THREE.MathUtils.lerp(1.45, r.pos.y, ease),
+          THREE.MathUtils.lerp(-4.2, r.pos.z, ease)
+        );
+        r.want.set(game.x * 0.5, 1.2, THREE.MathUtils.lerp(3.5, -9, ease));
+        if (shark.current?.group) {
+          shark.current.group.position.z = THREE.MathUtils.lerp(2.4, game.sharkGap, ease);
+          shark.current.animate(t, 1 - ease * 0.7, 1 - ease * 0.5);
+        }
+      }
     }
     const k = r.frames < 2 ? 1 : 1 - Math.exp(-4 * dt);
     r.cam.lerp(r.pos, k);
@@ -689,6 +808,26 @@ export function Scene({ onReady }: { onReady: () => void }) {
       <World api={world} />
       <Player innerRef={player} />
       <Shark ref={shark} />
+      <mesh ref={pufferFly} geometry={geos.puffer} visible={false}>
+        <meshStandardMaterial vertexColors roughness={0.45} />
+      </mesh>
+      <group ref={jellyZap as unknown as React.RefObject<THREE.Group>} visible={false}>
+        <mesh geometry={geos.jelly}>
+          <meshStandardMaterial vertexColors emissive="#00f0ff" emissiveIntensity={1.6} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 1.35, 0]}>
+          <cylinderGeometry args={[0.58, 0.42, 1.05, 8, 3, true]} />
+          <meshBasicMaterial color="#ffe600" wireframe transparent opacity={0.95} />
+        </mesh>
+        <mesh position={[0, 1.35, 0]} rotation={[0, 0.6, 0]}>
+          <cylinderGeometry args={[0.48, 0.36, 1.0, 6, 3, true]} />
+          <meshBasicMaterial color="#00f5ff" wireframe transparent opacity={0.95} />
+        </mesh>
+      </group>
+      <instancedMesh ref={planks} args={[undefined, undefined, 54]} frustumCulled={false}>
+        <boxGeometry args={[0.58, 0.09, 0.25]} />
+        <meshStandardMaterial color="#a67043" roughness={0.72} />
+      </instancedMesh>
 
       <instancedMesh ref={low} args={[geos.low, mats.low, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={high} args={[geos.high, mats.high, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
@@ -740,9 +879,9 @@ export function Scene({ onReady }: { onReady: () => void }) {
       </instancedMesh>
 
       {!(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) && <EffectComposer multisampling={0}>
-        <Bloom mipmapBlur luminanceThreshold={1} intensity={0.45} />
-        <HueSaturation saturation={0.14} />
-        <BrightnessContrast brightness={0} contrast={0.2} />
+        <Bloom mipmapBlur luminanceThreshold={0.85} intensity={0.62} />
+        <HueSaturation saturation={0.18} />
+        <BrightnessContrast brightness={0.01} contrast={0.24} />
         <Vignette darkness={0.18} offset={0.3} />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       </EffectComposer>}
