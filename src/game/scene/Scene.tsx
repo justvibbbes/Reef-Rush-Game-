@@ -177,25 +177,28 @@ function useObstacleGeometries() {
     }
     for (const x of [-1.04, 1.04]) for (const y of [0.12, 1.38]) crateParts.push(paint(new THREE.BoxGeometry(0.1, 0.19, 1.45).translate(x, y, 0), "#9b6944"));
     const low = merge(crateParts);
-  // Pirate treasure chest: slightly cracked-open arched lid overflowing with gold, jewels, pearls & pirate detail
-  const chestWood = "#8f451e";
-  const chestPlank = "#b55d2b";
-  const chestDark = "#2d1004";
+  // Pirate treasure chest: sculpted organic wood barrel-staves, rounded gold trim, barnacles, faceted gems & coin stacks
+  const chestWood = "#8c441c";
+  const chestPlank = "#b05a28";
+  const chestAged = "#6b3112";
+  const chestDark = "#2b0f04";
   const chestGold = "#ffb703";
-  const chestGoldBright = "#ffe97d";
+  const chestGoldBright = "#ffe875";
   const chestGemAqua = "#00f5d4";
   const chestGemRuby = "#ff2a6d";
   const chestGemEmerald = "#06d6a0";
   const chestPearl = "#fff8f0";
+  const barnacleShell = "#e6ccb2";
+  const barnacleCore = "#9c6644";
 
-  // Pivot the arched lid slightly backward (-0.28 rad around back hinge y=0.78, z=-0.68) so treasure spills out!
-  const lidTilt = -0.28;
+  const lidTilt = -0.26;
   const hingeY = 0.78;
   const hingeZ = -0.68;
   const tiltLid = (g: THREE.BufferGeometry) =>
     g.translate(0, -hingeY, -hingeZ).rotateX(lidTilt).translate(0, hingeY, hingeZ);
 
-  const archSegments = 11;
+  // Smooth 14-segment sculpted barrel-vault lid with rounded wooden staves & gold straps
+  const archSegments = 14;
   const archRadius = 0.68;
   const archPieces: THREE.BufferGeometry[] = [];
   for (let i = 0; i < archSegments; i++) {
@@ -203,27 +206,36 @@ function useObstacleGeometries() {
     const a1 = ((i + 1) / archSegments) * Math.PI;
     const mid = (a0 + a1) * 0.5;
     const segThick = 0.14;
-    const segArc = archRadius * (a1 - a0) + 0.03;
+    const segArc = archRadius * (a1 - a0) + 0.032;
     const cy = 0.78 + Math.sin(mid) * (archRadius - segThick * 0.45);
     const cz = Math.cos(mid) * (archRadius - segThick * 0.45);
     const rotX = -(mid - Math.PI / 2);
-    const tone = i % 2 === 0 ? chestPlank : chestWood;
+    const tone = i % 3 === 0 ? chestAged : i % 2 === 0 ? chestPlank : chestWood;
     archPieces.push(
       tiltLid(paint(new THREE.BoxGeometry(2.10, segThick, segArc).rotateX(rotX).translate(0, cy, cz), tone))
     );
     for (const gx of [-0.94, 0, 0.94]) {
-      const gcy = 0.78 + Math.sin(mid) * (archRadius + 0.018);
-      const gcz = Math.cos(mid) * (archRadius + 0.018);
+      const gcy = 0.78 + Math.sin(mid) * (archRadius + 0.02);
+      const gcz = Math.cos(mid) * (archRadius + 0.02);
       archPieces.push(
-        tiltLid(paint(new THREE.BoxGeometry(0.15, 0.065, segArc + 0.025).rotateX(rotX).translate(gx, gcy, gcz), i === 5 ? chestGoldBright : chestGold))
+        tiltLid(paint(new THREE.BoxGeometry(0.15, 0.07, segArc + 0.028).rotateX(rotX).translate(gx, gcy, gcz), i === 6 || i === 7 ? chestGoldBright : chestGold))
       );
+      // Rounded dome rivets along the arched gold straps
+      if (i === 2 || i === 5 || i === 8 || i === 11) {
+        const rcy = 0.78 + Math.sin(mid) * (archRadius + 0.055);
+        const rcz = Math.cos(mid) * (archRadius + 0.055);
+        archPieces.push(
+          tiltLid(paint(new THREE.SphereGeometry(0.038, 8, 6).translate(gx, rcy, rcz), chestGoldBright))
+        );
+      }
     }
   }
 
+  // Smooth stepped semicircular wooden side caps for the lid
   const lidCaps: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 7; i++) {
-    const t = (i + 0.5) / 7;
-    const h = 0.11;
+  for (let i = 0; i < 9; i++) {
+    const t = (i + 0.5) / 9;
+    const h = 0.095;
     const w = 2 * Math.sqrt(Math.max(0.02, archRadius * archRadius - Math.pow(t * archRadius, 2)));
     for (const sx of [-1.02, 1.02]) {
       lidCaps.push(
@@ -232,67 +244,90 @@ function useObstacleGeometries() {
     }
   }
 
+  // Helper to build a little sunken-reef barnacle cluster (organic volcano cone + dark center)
+  const barnacle = (x: number, y: number, z: number, scale = 1): THREE.BufferGeometry[] => [
+    paint(new THREE.SphereGeometry(0.075 * scale, 9, 7).scale(1.15, 0.65, 1.15).translate(x, y, z), barnacleShell),
+    paint(new THREE.SphereGeometry(0.036 * scale, 7, 5).translate(x, y + 0.032 * scale, z), barnacleCore),
+  ];
+
   const chestParts: THREE.BufferGeometry[] = [
-    // Deep shadow base box
+    // Deep recessed shadow core
     paint(new THREE.BoxGeometry(2.02, 0.78, 1.28).translate(0, 0.39, 0), chestDark),
-    // Layered mahogany planks with dark wood grain trim
-    ...[0.15, 0.39, 0.63].flatMap((py, idx) => [
-      paint(new THREE.BoxGeometry(2.12, 0.20, 0.09).translate(0, py, 0.66), idx % 2 === 0 ? chestWood : chestPlank),
-      paint(new THREE.BoxGeometry(2.12, 0.20, 0.09).translate(0, py, -0.66), idx % 2 === 0 ? chestWood : chestPlank),
+    // Sculpted, slightly barrel-curved mahogany planks (middle plank bulges out slightly like a real wooden chest)
+    ...[
+      { py: 0.15, zOff: 0.66, tone: chestAged },
+      { py: 0.39, zOff: 0.69, tone: chestPlank },
+      { py: 0.63, zOff: 0.66, tone: chestWood },
+    ].flatMap(({ py, zOff, tone }) => [
+      paint(new THREE.BoxGeometry(2.12, 0.21, 0.09).translate(0, py, zOff), tone),
+      paint(new THREE.BoxGeometry(2.12, 0.21, 0.09).translate(0, py, -zOff), tone),
     ]),
-    ...[-1.03, 1.03].map((sx) =>
-      paint(new THREE.BoxGeometry(0.09, 0.78, 1.34).translate(sx, 0.39, 0), chestWood)
+    // Slightly bowed side mahogany panels
+    ...[-1.04, 1.04].map((sx) =>
+      paint(new THREE.SphereGeometry(1, 10, 8).scale(0.08, 0.42, 0.72).translate(sx, 0.39, 0), chestWood)
     ),
-    // Tilted open lid & gold lid rim
     ...archPieces,
     ...lidCaps,
+    // Rounded gold lid rim & lower chest rim
     tiltLid(paint(new THREE.BoxGeometry(2.24, 0.10, 1.48).translate(0, 0.78, 0), chestGoldBright)),
-    // Lower chest gold rim & heavy reinforced base frame
     paint(new THREE.BoxGeometry(2.22, 0.09, 1.46).translate(0, 0.76, 0), chestGold),
     paint(new THREE.BoxGeometry(2.24, 0.11, 1.48).translate(0, 0.055, 0), chestGold),
-    // Vertical gold corner & center straps
+    // Vertical gold straps
     ...[-0.94, 0, 0.94].map((gx) =>
-      paint(new THREE.BoxGeometry(0.15, 0.80, 1.48).translate(gx, 0.40, 0), chestGold)
+      paint(new THREE.BoxGeometry(0.15, 0.80, 1.50).translate(gx, 0.40, 0), chestGold)
     ),
-    // Raised gold rivets
+    // Raised gold dome rivets on the lower straps
     ...[-0.94, 0.94].flatMap((gx) =>
-      [0.20, 0.58].flatMap((ry) => [
-        paint(new THREE.SphereGeometry(0.044, 8, 6).translate(gx, ry, 0.75), chestGoldBright),
-        paint(new THREE.SphereGeometry(0.044, 8, 6).translate(gx, ry, -0.75), chestGoldBright),
+      [0.18, 0.39, 0.60].flatMap((ry) => [
+        paint(new THREE.SphereGeometry(0.045, 8, 6).translate(gx, ry, 0.76), chestGoldBright),
+        paint(new THREE.SphereGeometry(0.045, 8, 6).translate(gx, ry, -0.76), chestGoldBright),
       ])
     ),
-    // Side gold ring handles
-    ...[-1.11, 1.11].flatMap((hx) => [
-      paint(new THREE.BoxGeometry(0.07, 0.10, 0.44).translate(hx, 0.46, 0), chestGoldBright),
-      paint(new THREE.BoxGeometry(0.06, 0.22, 0.07).translate(hx, 0.36, -0.18), chestGold),
-      paint(new THREE.BoxGeometry(0.06, 0.22, 0.07).translate(hx, 0.36, 0.18), chestGold),
+    // Sculpted side gold ring handles (rounded torus rings!)
+    ...[-1.13, 1.13].flatMap((hx) => [
+      paint(new THREE.SphereGeometry(0.075, 8, 8).translate(hx, 0.50, 0), chestGold),
+      paint(new THREE.BoxGeometry(0.06, 0.22, 0.07).translate(hx, 0.38, -0.15), chestGoldBright),
+      paint(new THREE.BoxGeometry(0.06, 0.22, 0.07).translate(hx, 0.38, 0.15), chestGoldBright),
+      paint(new THREE.BoxGeometry(0.07, 0.08, 0.36).translate(hx, 0.27, 0), chestGoldBright),
     ]),
-    // Ornate front gold lock escutcheon + keyhole + glowing turquoise jewel
-    paint(new THREE.BoxGeometry(0.42, 0.44, 0.13).translate(0, 0.66, 0.73), chestGoldBright),
-    paint(new THREE.BoxGeometry(0.28, 0.32, 0.15).translate(0, 0.66, 0.74), chestDark),
-    paint(new THREE.SphereGeometry(0.085, 10, 8).translate(0, 0.70, 0.81), chestGemAqua),
-    paint(new THREE.BoxGeometry(0.06, 0.12, 0.16).translate(0, 0.59, 0.75), chestGemAqua),
-    // Heaping mound of gleaming gold treasure inside the cracked-open chest!
-    paint(new THREE.BoxGeometry(1.88, 0.24, 1.16).translate(0, 0.84, 0.02), chestGold),
-    paint(new THREE.BoxGeometry(1.56, 0.22, 0.92).translate(0, 0.94, 0.04), chestGoldBright),
-    // Sparkling cut gems (ruby, emerald, aqua) nestled in the gold mound
-    paint(new THREE.SphereGeometry(0.13, 10, 8).translate(-0.48, 1.02, 0.36), chestGemRuby),
-    paint(new THREE.SphereGeometry(0.12, 10, 8).translate(0.46, 1.01, 0.38), chestGemEmerald),
-    paint(new THREE.SphereGeometry(0.14, 10, 8).translate(0.0, 1.06, 0.28), chestGemAqua),
+    // Ornate rounded-shield front lock plate + faceted glowing turquoise gem & keyhole
+    paint(new THREE.SphereGeometry(0.24, 12, 10).scale(0.95, 1.05, 0.32).translate(0, 0.66, 0.74), chestGoldBright),
+    paint(new THREE.SphereGeometry(0.17, 10, 8).scale(0.92, 1.02, 0.36).translate(0, 0.66, 0.75), chestDark),
+    paint(new THREE.SphereGeometry(0.09, 10, 8).translate(0, 0.70, 0.82), chestGemAqua),
+    paint(new THREE.BoxGeometry(0.055, 0.11, 0.14).translate(0, 0.59, 0.77), chestGemAqua),
+    // Organic rounded mound of gleaming gold treasure inside the cracked-open chest!
+    paint(new THREE.SphereGeometry(0.95, 14, 10).scale(1.0, 0.28, 0.62).translate(0, 0.82, 0.02), chestGold),
+    paint(new THREE.SphereGeometry(0.75, 12, 8).scale(1.0, 0.28, 0.58).translate(0.05, 0.90, 0.05), chestGoldBright),
+    // Faceted cut gemstones (ruby, emerald, aqua) nestled in the gold mound
+    paint(new THREE.SphereGeometry(0.14, 8, 6).scale(1.1, 0.85, 1.1).translate(-0.48, 0.99, 0.36), chestGemRuby),
+    paint(new THREE.SphereGeometry(0.13, 8, 6).scale(1.1, 0.85, 1.1).translate(0.46, 0.98, 0.38), chestGemEmerald),
+    paint(new THREE.SphereGeometry(0.15, 8, 6).scale(1.1, 0.85, 1.1).translate(0.0, 1.03, 0.28), chestGemAqua),
     // Draping string of luminous white pearls hanging over the front-right rim
     ...[0, 1, 2, 3, 4, 5].map((pi) =>
       paint(
-        new THREE.SphereGeometry(0.065, 8, 8).translate(0.56 + pi * 0.055, 0.90 - pi * 0.075, 0.70 + Math.sin(pi * 0.5) * 0.04),
+        new THREE.SphereGeometry(0.068, 9, 8).translate(0.56 + pi * 0.055, 0.89 - pi * 0.075, 0.71 + Math.sin(pi * 0.5) * 0.04),
         chestPearl
       )
     ),
-    // Scattered gold doubloons spilling along the front rim & reef floor
+    // Rounded disc-shaped gold doubloons (flattened spheres so they look like real thick coins!)
     ...[-0.72, -0.52, -0.34, -0.18, 0.18, 0.36, 0.54, 0.74].map((cx, i) =>
-      paint(new THREE.BoxGeometry(0.17, 0.055, 0.17).rotateY(i * 0.65).translate(cx, 0.87 + (i % 3) * 0.025, 0.64), i % 2 === 0 ? chestGoldBright : chestGold)
+      paint(
+        new THREE.SphereGeometry(0.095, 10, 6).scale(1.0, 0.34, 1.0).rotateX(0.25).translate(cx, 0.86 + (i % 3) * 0.025, 0.66),
+        i % 2 === 0 ? chestGoldBright : chestGold
+      )
     ),
-    ...[-0.82, -0.40, 0.38, 0.85].map((fx, i) =>
-      paint(new THREE.BoxGeometry(0.18, 0.045, 0.18).rotateY(i * 0.9).translate(fx, 0.025, 0.86 + (i % 2) * 0.12), chestGoldBright)
+    ...[-0.82, -0.42, 0.38, 0.84].map((fx, i) =>
+      paint(
+        new THREE.SphereGeometry(0.105, 10, 6).scale(1.0, 0.32, 1.0).translate(fx, 0.032, 0.88 + (i % 2) * 0.12),
+        chestGoldBright
+      )
     ),
+    // Sunken-reef barnacle clusters on the lower corners & lid edge so it feels organically underwater!
+    ...barnacle(-0.84, 0.08, 0.76, 1.15),
+    ...barnacle(-0.73, 0.06, 0.81, 0.85),
+    ...barnacle(0.82, 0.08, 0.76, 1.05),
+    ...tiltLid(barnacle(-0.68, 1.34, 0.18, 0.95)[0]),
+    ...tiltLid(barnacle(-0.68, 1.34, 0.18, 0.95)[1]),
   ];
   const chest = merge(chestParts);
     // High: a shipwreck gate to dive under.
