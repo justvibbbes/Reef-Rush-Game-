@@ -179,8 +179,10 @@ function seahorse(def: CharacterDef): Built {
   tube.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tube.computeVertexNormals();
 
+  const tubeGeo = tube.index ? tube.toNonIndexed() : tube;
+  tubeGeo.deleteAttribute('uv');
   const parts: THREE.BufferGeometry[] = [
-    tube,
+    tubeGeo,
     ball(0.155 * round, 0, 0.51 * tall, 0.05, p.body),
     ball(0.115, 0, 0.46 * tall, 0.12, p.body),
     solid(new THREE.CylinderGeometry(0.038, 0.068, 0.29, 16).rotateX(Math.PI / 2.08).translate(0, 0.505 * tall, 0.26), p.body),
