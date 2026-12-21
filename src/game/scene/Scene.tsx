@@ -46,14 +46,83 @@ const POWER_GLOW: Record<PowerKind, [number, number, number]> = {
 
 function usePowerGeometries(): Record<PowerKind, THREE.BufferGeometry> {
   return useMemo(() => {
-    // Magnet: a red horseshoe with white tips.
-    const magnet = merge([
-      paint(new THREE.TorusGeometry(0.27, 0.105, 12, 24, Math.PI).translate(0, 0.08, 0), "#ff3148"),
-      ...[-0.27, 0.27].flatMap((x) => [
-        paint(new THREE.CylinderGeometry(0.105, 0.105, 0.26, 14).translate(x, -0.05, 0), "#ff3148"),
-        paint(new THREE.CylinderGeometry(0.108, 0.108, 0.15, 14).translate(x, -0.25, 0), "#ffffff"),
-      ]),
-    ]);
+    // Magnet: sculpted organic 3D scallop seashell with fluted ribs, scalloped rim & inner pearl glow
+  const shellMain = "#ff7aa2";
+  const shellRib = "#ff9ebb";
+  const shellDeep = "#d94e7a";
+  const shellCream = "#ffe5ec";
+  const shellHinge = "#e05780";
+  const shellPearl = "#fff8fb";
+
+  const shellParts: THREE.BufferGeometry[] = [
+    // Hinge base & dual triangular wing ears ("auricles") at the bottom of the scallop shell
+    paint(new THREE.SphereGeometry(0.115, 12, 10).scale(1.35, 0.75, 0.72).translate(0, -0.25, 0), shellHinge),
+    ...[-1, 1].map((side) =>
+      paint(
+        new THREE.BoxGeometry(0.14, 0.085, 0.09)
+          .rotateZ(side * 0.22)
+          .translate(side * 0.145, -0.245, 0),
+        shellMain
+      )
+    ),
+    // Plump central domed shell cushion (front & back valves slightly parted to show a luminous pearl!)
+    paint(new THREE.SphereGeometry(0.28, 18, 14).scale(1.12, 1.05, 0.42).rotateX(-0.14).translate(0, 0.02, 0.048), shellMain),
+    paint(new THREE.SphereGeometry(0.28, 18, 14).scale(1.12, 1.05, 0.42).rotateX(0.14).translate(0, 0.02, -0.048), shellDeep),
+    // Luminous pearl peeking out between the slightly parted scallop valves
+    paint(new THREE.SphereGeometry(0.085, 12, 10).translate(0, 0.04, 0), shellPearl),
+  ];
+
+  // 9 radiating fluted ribs fanning across the scallop shell with scalloped wavy edge tips
+  const ribCount = 9;
+  for (let r = 0; r < ribCount; r++) {
+    const u = (r / (ribCount - 1)) * 2 - 1; // -1 left -> +1 right
+    const angle = Math.PI / 2 - u * 0.92; // fan arc across upper shell
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const reach = 0.36 - Math.abs(u) * 0.055;
+    const ribColor = r % 2 === 0 ? shellRib : shellCream;
+
+    // 5 overlapping organic rib beads fanning from hinge to scalloped rim
+    for (let st = 0; st < 5; st++) {
+      const t = (st + 0.5) / 5;
+      const dist = 0.07 + t * reach;
+      const radW = 0.032 + t * 0.026;
+      const radL = 0.065;
+      // Convex arch profile so ribs curve naturally over the domed shell
+      const domeZ = Math.sin((1 - t * 0.55) * Math.PI * 0.65) * 0.095 + 0.028;
+      const cx = cosA * dist;
+      const cy = -0.21 + sinA * dist;
+
+      for (const side of [-1, 1]) {
+        const tilt = side * -0.14;
+        shellParts.push(
+          paint(
+            new THREE.SphereGeometry(1, 10, 8)
+              .scale(radW, radL, 0.036)
+              .rotateZ(angle - Math.PI / 2)
+              .rotateX(tilt)
+              .translate(cx, cy, side * domeZ),
+            side === 1 ? ribColor : shellMain
+          )
+        );
+      }
+    }
+
+    // Scalloped rounded rim pearl-beads along the outer wave edge
+    const tipDist = 0.08 + reach;
+    const tx = cosA * tipDist;
+    const ty = -0.21 + sinA * tipDist;
+    for (const side of [-1, 1]) {
+      shellParts.push(
+        paint(
+          new THREE.SphereGeometry(0.042, 9, 7).scale(1.15, 0.95, 0.72).translate(tx, ty, side * 0.045),
+          shellCream
+        )
+      );
+    }
+  }
+
+  const magnet = merge(shellParts);
     // Protection pickup: a clear bubble, without the old shield bands.
     const shield = merge([
       paint(new THREE.SphereGeometry(0.4, 28, 18), "#9cecff"),
