@@ -450,6 +450,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
         else sfx.boxBreak();
                   r.shake = 0.6;
           burst(FOAM, 34, game.x, game.y, 6.5, 1.1, 0.16);
+          setTimeout(() => sfx.sharkChomp(), 140);
           finishRun(scoreOf(game), game.pearls);
         }
       }

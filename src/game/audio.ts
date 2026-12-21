@@ -235,6 +235,19 @@ export const sfx = {
       tone(1650, 280, 0.16, "sawtooth", 0.18);
     }, 75);
   },
+  sharkChomp: () => {
+    duckMusic();
+    // Deep jaw-slam sub-thud
+    tone(145, 42, 0.24, "sine", 0.34);
+    tone(110, 36, 0.26, "triangle", 0.28);
+    // Sharp teeth snap & water crunch
+    noiseBurst(0.08, 2800, "highpass", 0.36);
+    noiseBurst(0.16, 850, "bandpass", 0.3);
+    setTimeout(() => {
+      tone(92, 34, 0.22, "sawtooth", 0.2);
+      noiseBurst(0.06, 3200, "highpass", 0.24);
+    }, 65);
+  },
   crash: () => {
     duckMusic();
     if (!recording("crash", 0.4, 0.8)) tone(170, 38, 0.55, "triangle", 0.18);
