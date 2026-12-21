@@ -46,7 +46,7 @@ const POWER_GLOW: Record<PowerKind, [number, number, number]> = {
 
 function usePowerGeometries(): Record<PowerKind, THREE.BufferGeometry> {
   return useMemo(() => {
-    // Magnet: sculpted organic 3D scallop seashell with fluted ribs, scalloped rim & inner pearl glow
+    // Magnet: sleek, refined 3D scallop seashell with fluted ribs, scalloped rim & inner pearl
   const shellMain = "#ff7aa2";
   const shellRib = "#ff9ebb";
   const shellDeep = "#d94e7a";
@@ -55,50 +55,49 @@ function usePowerGeometries(): Record<PowerKind, THREE.BufferGeometry> {
   const shellPearl = "#fff8fb";
 
   const shellParts: THREE.BufferGeometry[] = [
-    // Hinge base & dual triangular wing ears ("auricles") at the bottom of the scallop shell
-    paint(new THREE.SphereGeometry(0.115, 12, 10).scale(1.35, 0.75, 0.72).translate(0, -0.25, 0), shellHinge),
+    // Sleek hinge base & dual triangular wing ears ("auricles")
+    paint(new THREE.SphereGeometry(0.095, 12, 10).scale(1.35, 0.72, 0.44).translate(0, -0.24, 0), shellHinge),
     ...[-1, 1].map((side) =>
       paint(
-        new THREE.BoxGeometry(0.14, 0.085, 0.09)
+        new THREE.BoxGeometry(0.13, 0.075, 0.05)
           .rotateZ(side * 0.22)
-          .translate(side * 0.145, -0.245, 0),
+          .translate(side * 0.135, -0.235, 0),
         shellMain
       )
     ),
-    // Plump central domed shell cushion (front & back valves slightly parted to show a luminous pearl!)
-    paint(new THREE.SphereGeometry(0.28, 18, 14).scale(1.12, 1.05, 0.42).rotateX(-0.14).translate(0, 0.02, 0.048), shellMain),
-    paint(new THREE.SphereGeometry(0.28, 18, 14).scale(1.12, 1.05, 0.42).rotateX(0.14).translate(0, 0.02, -0.048), shellDeep),
-    // Luminous pearl peeking out between the slightly parted scallop valves
-    paint(new THREE.SphereGeometry(0.085, 12, 10).translate(0, 0.04, 0), shellPearl),
+    // Sleeker front & back scallop valves (nearly half the previous Z thickness)
+    paint(new THREE.SphereGeometry(0.26, 18, 14).scale(1.12, 1.04, 0.24).rotateX(-0.10).translate(0, 0.02, 0.026), shellMain),
+    paint(new THREE.SphereGeometry(0.26, 18, 14).scale(1.12, 1.04, 0.24).rotateX(0.10).translate(0, 0.02, -0.026), shellDeep),
+    // Delicate luminous pearl peeking along the upper seam
+    paint(new THREE.SphereGeometry(0.058, 12, 10).translate(0, 0.04, 0), shellPearl),
   ];
 
-  // 9 radiating fluted ribs fanning across the scallop shell with scalloped wavy edge tips
+  // 9 radiating fluted ribs fanning cleanly across the slimmer shell
   const ribCount = 9;
   for (let r = 0; r < ribCount; r++) {
-    const u = (r / (ribCount - 1)) * 2 - 1; // -1 left -> +1 right
-    const angle = Math.PI / 2 - u * 0.92; // fan arc across upper shell
+    const u = (r / (ribCount - 1)) * 2 - 1;
+    const angle = Math.PI / 2 - u * 0.90;
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
-    const reach = 0.36 - Math.abs(u) * 0.055;
+    const reach = 0.34 - Math.abs(u) * 0.05;
     const ribColor = r % 2 === 0 ? shellRib : shellCream;
 
-    // 5 overlapping organic rib beads fanning from hinge to scalloped rim
     for (let st = 0; st < 5; st++) {
       const t = (st + 0.5) / 5;
-      const dist = 0.07 + t * reach;
-      const radW = 0.032 + t * 0.026;
-      const radL = 0.065;
-      // Convex arch profile so ribs curve naturally over the domed shell
-      const domeZ = Math.sin((1 - t * 0.55) * Math.PI * 0.65) * 0.095 + 0.028;
+      const dist = 0.065 + t * reach;
+      const radW = 0.028 + t * 0.022;
+      const radL = 0.058;
+      // Sleeker convex curve matching the slimmer shell profile
+      const domeZ = Math.sin((1 - t * 0.55) * Math.PI * 0.65) * 0.052 + 0.015;
       const cx = cosA * dist;
-      const cy = -0.21 + sinA * dist;
+      const cy = -0.20 + sinA * dist;
 
       for (const side of [-1, 1]) {
-        const tilt = side * -0.14;
+        const tilt = side * -0.10;
         shellParts.push(
           paint(
             new THREE.SphereGeometry(1, 10, 8)
-              .scale(radW, radL, 0.036)
+              .scale(radW, radL, 0.020)
               .rotateZ(angle - Math.PI / 2)
               .rotateX(tilt)
               .translate(cx, cy, side * domeZ),
@@ -108,14 +107,14 @@ function usePowerGeometries(): Record<PowerKind, THREE.BufferGeometry> {
       }
     }
 
-    // Scalloped rounded rim pearl-beads along the outer wave edge
-    const tipDist = 0.08 + reach;
+    // Crisp scalloped rim tips
+    const tipDist = 0.072 + reach;
     const tx = cosA * tipDist;
-    const ty = -0.21 + sinA * tipDist;
+    const ty = -0.20 + sinA * tipDist;
     for (const side of [-1, 1]) {
       shellParts.push(
         paint(
-          new THREE.SphereGeometry(0.042, 9, 7).scale(1.15, 0.95, 0.72).translate(tx, ty, side * 0.045),
+          new THREE.SphereGeometry(0.036, 9, 7).scale(1.12, 0.92, 0.42).translate(tx, ty, side * 0.024),
           shellCream
         )
       );
