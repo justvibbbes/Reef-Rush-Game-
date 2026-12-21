@@ -270,7 +270,8 @@ function useObstacleGeometries() {
         urchinParts.push(paint(sp.translate(ux + dx * ur * 0.72, uy * 0.6 + dy * ur * 0.65, uz + dz * ur * 0.72), s % 2 === 0 ? "#e879f9" : "#f5d0fe"));
       }
     }
-    const urchin = merge(urchinParts);
+    const norm = (arr: THREE.BufferGeometry[]) => arr.map((g) => { const ng = g.index ? g.toNonIndexed() : g; ng.deleteAttribute('uv'); return ng; });
+    const urchin = merge(norm(urchinParts));
 
     // Net (high): suspended fishing net with orange/white surface buoys & clear dive space below
     const netParts: THREE.BufferGeometry[] = [
@@ -286,7 +287,7 @@ function useObstacleGeometries() {
     for (let row = 0; row < 3; row++) {
       netParts.push(paint(new THREE.CylinderGeometry(0.016, 0.016, 2.12, 6).rotateZ(Math.PI / 2).translate(0, 2.04 + row * 0.28, 0), "#fcd34d"));
     }
-    const net = merge(netParts);
+    const net = merge(norm(netParts));
 
     // Trap (full): stacked wooden lobster trap with rope trim, funnel rings & barnacles
     const trapParts: THREE.BufferGeometry[] = [
@@ -304,7 +305,7 @@ function useObstacleGeometries() {
     }
     trapParts.push(paint(new THREE.SphereGeometry(0.18, 10, 8).translate(-0.72, 2.94, 0.35), "#f43f5e"));
     trapParts.push(paint(new THREE.SphereGeometry(0.14, 10, 8).translate(0.68, 2.92, -0.28), "#38bdf8"));
-    const trap = merge(trapParts);
+    const trap = merge(norm(trapParts));
 
     return { low, high, full, puffer, jelly, urchin, net, trap };
   }, []);
