@@ -241,7 +241,7 @@ function Player({ innerRef }: { innerRef: React.RefObject<THREE.Group | null> })
   const def = getCharacter(id);
   return (
     <group name="player-swimmer" ref={innerRef} position={[0, BASE_Y, 0]} scale={1.3}>
-      <Creature key={`${def.id}-${def.colors.body}`} def={def} />
+      <Creature key={def.id} def={def} />
     </group>
   );
 }
