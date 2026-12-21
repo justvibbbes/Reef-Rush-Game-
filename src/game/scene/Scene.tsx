@@ -34,26 +34,10 @@ const WAKE_STEP = 0.025;
 const AURA_RANGE = 70;
 
 /** Which model draws an obstacle. Looks only: a pufferfish plays as a crate, a jellyfish as a gate. */
-type Look = "low" | "high" | "full" | "puffer" | "jelly" | "urchin" | "net" | "trap";
-const LOOKS: readonly Look[] = ["low", "high", "full", "puffer", "jelly", "urchin", "net", "trap"];
+type Look = "low" | "high" | "full" | "puffer" | "jelly";
+const LOOKS: readonly Look[] = ["low", "high", "full", "puffer", "jelly"];
 const lookOf = (o: Obstacle): Look =>
-  o.kind === "low"
-    ? o.id % 3 === 1
-      ? "puffer"
-      : o.id % 3 === 2
-        ? "urchin"
-        : "low"
-    : o.kind === "high"
-      ? o.id % 3 === 1
-        ? "jelly"
-        : o.id % 3 === 2
-          ? "net"
-          : "high"
-      : o.kind === "full"
-        ? o.id % 2 === 1
-          ? "trap"
-          : "full"
-        : o.kind;
+  o.kind === "low" && o.id % 2 === 1 ? "puffer" : o.kind === "high" && o.id % 2 === 0 ? "jelly" : o.kind;
 const POWER_GLOW: Record<PowerKind, [number, number, number]> = {
   magnet: [1, 0.25, 0.3],
   shield: [0.25, 0.85, 1],
@@ -248,122 +232,7 @@ function useObstacleGeometries() {
     }
     const jelly = merge(jellyParts);
     [low, high, full, puffer, jelly].forEach(surfaceUv);
-    
-    const pColor = (g: THREE.BufferGeometry, hex: string) => {
-      const ng = g.index ? g.toNonIndexed() : g;
-      if (ng.getAttribute("uv")) ng.deleteAttribute("uv");
-      return pColor(ng, hex);
-    };
-    // Urchin (low — jump over): deep royal-indigo bodies with vivid hot-magenta & gold spines
-    const urchinParts: THREE.BufferGeometry[] = [];
-    const urchinCluster: [number, number, number, number][] = [
-      [0, 0.36, 0.08, 0.46],
-      [-0.58, 0.28, -0.05, 0.36],
-      [0.56, 0.29, 0.04, 0.37],
-    ];
-    for (const [ux, uy, uz, ur] of urchinCluster) {
-      // Dark indigo-violet shell base for strong contrast against bright sand
-      urchinParts.push(
-        pColor(
-          new THREE.SphereGeometry(ur, 16, 12).scale(1.08, 0.84, 1.08).translate(ux, uy, uz),
-          "#1e063b"
-        )
-      );
-      // Glowing coral-pink mouth ring & spotted tubercles
-      urchinParts.push(
-        pColor(
-          new THREE.TorusGeometry(ur * 0.55, 0.032, 8, 16).rotateX(Math.PI / 2).translate(ux, uy + ur * 0.48, uz),
-          "#ff2a85"
-        )
-      );
-      for (let s = 0; s < 32; s++) {
-        const phi = Math.acos(1 - ((s + 0.35) / 32) * 0.88);
-        const theta = s * 2.399963;
-        const dx = Math.sin(phi) * Math.cos(theta);
-        const dy = Math.cos(phi);
-        const dz = Math.sin(phi) * Math.sin(theta);
-        const spLen = ur * 0.98;
-        const sp = new THREE.CylinderGeometry(0.01, 0.042, spLen, 6).translate(0, spLen * 0.5, 0);
-        sp.applyQuaternion(
-          new THREE.Quaternion().setFromUnitVectors(
-            new THREE.Vector3(0, 1, 0),
-            new THREE.Vector3(dx, dy, dz).normalize()
-          )
-        );
-        urchinParts.push(
-          pColor(
-            sp.translate(ux + dx * ur * 0.72, uy + dy * ur * 0.65, uz + dz * ur * 0.72),
-            s % 3 === 0 ? "#ffb703" : s % 2 === 0 ? "#ff006e" : "#8338ec"
-          )
-        );
-      }
-    }
-    const urchin = merge(urchinParts);
-
-    // Net (high — dive under): heavy driftwood beam, bright red-orange buoys & high-contrast dark navy/amber rope mesh
-    const netParts: THREE.BufferGeometry[] = [
-      // Heavy top driftwood support beam & lower weighted rope bar
-      pColor(new THREE.CylinderGeometry(0.095, 0.095, 2.38, 12).rotateZ(Math.PI / 2).translate(0, 2.94, 0), "#5c2c0c"),
-      pColor(new THREE.CylinderGeometry(0.075, 0.075, 2.26, 12).rotateZ(Math.PI / 2).translate(0, 1.76, 0), "#3b1d08"),
-    ];
-    // High-visibility red-orange & navy harbor buoys along the top beam
-    for (let b = -2; b <= 2; b++) {
-      netParts.push(
-        pColor(
-          new THREE.SphereGeometry(0.21, 14, 12).scale(1.3, 0.95, 0.95).translate(b * 0.48, 3.0, 0),
-          b % 2 === 0 ? "#ff3b1f" : "#1d4ed8"
-        )
-      );
-      netParts.push(
-        pColor(
-          new THREE.TorusGeometry(0.19, 0.028, 8, 14).rotateY(Math.PI / 2).translate(b * 0.48, 3.0, 0),
-          "#ffb703"
-        )
-      );
-    }
-    // Thick dark-charcoal & golden-hemp knotted net grid so it reads clearly against bright water
-    for (let col = -4; col <= 4; col++) {
-      netParts.push(
-        pColor(
-          new THREE.CylinderGeometry(0.036, 0.036, 1.2, 8).translate(col * 0.25, 2.35, 0),
-          col % 2 === 0 ? "#1e293b" : "#d97706"
-        )
-      );
-    }
-    for (let row = 0; row < 4; row++) {
-      netParts.push(
-        pColor(
-          new THREE.CylinderGeometry(0.034, 0.034, 2.22, 8).rotateZ(Math.PI / 2).translate(0, 1.94 + row * 0.28, 0),
-          row % 2 === 0 ? "#1e293b" : "#d97706"
-        )
-      );
-    }
-    const net = merge(netParts);
-
-    // Trap (full — switch lanes): rich dark mahogany & golden-oak lobster crate with red/blue crab buoys & brass rings
-    const trapParts: THREE.BufferGeometry[] = [
-      // Deep mahogany inner core
-      pColor(new THREE.BoxGeometry(1.72, 2.86, 1.22).translate(0, 1.48, 0), "#3e1c0a"),
-      // Heavy dark-iron / charred-oak corner frames
-      pColor(new THREE.BoxGeometry(1.88, 0.2, 1.38).translate(0, 0.14, 0), "#1c1917"),
-      pColor(new THREE.BoxGeometry(1.88, 0.2, 1.38).translate(0, 1.48, 0), "#1c1917"),
-      pColor(new THREE.BoxGeometry(1.88, 0.2, 1.38).translate(0, 2.84, 0), "#1c1917"),
-    ];
-    // Warm golden-teak horizontal slats
-    for (const sy of [0.54, 0.96, 1.88, 2.28, 2.62]) {
-      trapParts.push(pColor(new THREE.BoxGeometry(1.84, 0.13, 1.34).translate(0, sy, 0), "#c26d2d"));
-    }
-    // Thick brass entry rings & black mesh funnel openings on front & back
-    for (const ey of [0.82, 2.14]) {
-      trapParts.push(pColor(new THREE.TorusGeometry(0.35, 0.072, 10, 18).translate(0, ey, 0.65), "#f59e0b"));
-      trapParts.push(pColor(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 14).rotateX(Math.PI / 2).translate(0, ey, 0.62), "#090d16"));
-    }
-    // Vibrant crimson & cobalt marker floats tied on top
-    trapParts.push(pColor(new THREE.SphereGeometry(0.25, 14, 12).translate(-0.66, 3.08, 0.26), "#ef4444"));
-    trapParts.push(pColor(new THREE.SphereGeometry(0.21, 14, 12).translate(0.66, 3.04, -0.22), "#0284c7"));
-    const trap = merge(trapParts);
-
-    return { low, high, full, puffer, jelly, urchin, net, trap };
+    return { low, high, full, puffer, jelly };
   }, []);
 }
 
@@ -428,10 +297,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
   const full = useRef<THREE.InstancedMesh>(null);
   const puffer = useRef<THREE.InstancedMesh>(null);
   const jelly = useRef<THREE.InstancedMesh>(null);
-  const urchin = useRef<THREE.InstancedMesh>(null);
-  const net = useRef<THREE.InstancedMesh>(null);
-  const trap = useRef<THREE.InstancedMesh>(null);
-  const hazards = { low, high, full, puffer, jelly, urchin, net, trap };
+  const hazards = { low, high, full, puffer, jelly };
   const aura = useRef<THREE.InstancedMesh>(null);
   const pearls = useRef<THREE.InstancedMesh>(null);
   const fxMesh = useRef<THREE.InstancedMesh>(null);
@@ -453,7 +319,7 @@ export function Scene({ onReady }: { onReady: () => void }) {
     shake: 0, kick: 0, cam: new THREE.Vector3(),
     look: new THREE.Vector3(0, 1.2, 0.8), pos: new THREE.Vector3(), want: new THREE.Vector3(),
     dummy: new THREE.Object3D(),
-    counts: { low: 0, high: 0, full: 0, puffer: 0, jelly: 0, urchin: 0, net: 0, trap: 0 } as Record<Look, number>,
+    counts: { low: 0, high: 0, full: 0, puffer: 0, jelly: 0 } as Record<Look, number>,
   });
 
   useLayoutEffect(() => {
@@ -977,9 +843,6 @@ export function Scene({ onReady }: { onReady: () => void }) {
       <instancedMesh ref={full} args={[geos.full, mats.full, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={puffer} args={[geos.puffer, mats.puffer, MAX_OBSTACLES]} frustumCulled={false} castShadow receiveShadow />
       <instancedMesh ref={jelly} args={[geos.jelly, mats.jelly, MAX_OBSTACLES]} frustumCulled={false} />
-      <instancedMesh ref={urchin} args={[geos.urchin, mats.urchin, MAX_OBSTACLES]} frustumCulled={false} />
-      <instancedMesh ref={net} args={[geos.net, mats.net, MAX_OBSTACLES]} frustumCulled={false} />
-      <instancedMesh ref={trap} args={[geos.trap, mats.trap, MAX_OBSTACLES]} frustumCulled={false} />
       <instancedMesh ref={pearls} args={[undefined, mats.pearl, MAX_PEARLS]} frustumCulled={false}>
         <sphereGeometry args={[0.27, 20, 14]} />
       </instancedMesh>
