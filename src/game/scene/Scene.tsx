@@ -105,32 +105,43 @@ function useObstacleGeometries() {
     }
     for (const x of [-1.04, 1.04]) for (const y of [0.12, 1.38]) crateParts.push(paint(new THREE.BoxGeometry(0.1, 0.19, 1.45).translate(x, y, 0), "#9b6944"));
     const low = merge(crateParts);
-  // Pirate treasure chest: mahogany wood body, arched lid, gold bands, lock plate & spilling gold coins
-  const chestWood = "#5c2d16";
-  const chestDark = "#3d1c0c";
-  const chestGold = "#f4b41a";
+  // Pirate treasure chest: rich mahogany wood planks, arched slatted lid, gleaming gold bands, lock & gold doubloons
+  const chestWood = "#7a3b18";
+  const chestPlank = "#9c4d21";
+  const chestDark = "#4a200b";
+  const chestGold = "#ffc300";
+  const chestGoldBright = "#ffe047";
   const chestGem = "#00e5ff";
   const chestParts: THREE.BufferGeometry[] = [
-    // Lower chest box
-    paint(new THREE.BoxGeometry(2.15, 0.78, 1.38).translate(0, 0.39, 0), chestWood),
-    // Recessed front/back dark wood panels
-    paint(new THREE.BoxGeometry(1.75, 0.52, 1.42).translate(0, 0.39, 0), chestDark),
-    // Arched rounded lid
-    paint(new THREE.CylinderGeometry(0.69, 0.69, 2.15, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.78, 0), chestWood),
-    // Gold lid rim & base trim
-    paint(new THREE.BoxGeometry(2.22, 0.1, 1.46).translate(0, 0.78, 0), chestGold),
-    paint(new THREE.BoxGeometry(2.2, 0.1, 1.44).translate(0, 0.05, 0), chestGold),
-    // Left, center, and right gold straps over box & arched lid
-    ...[-0.92, 0, 0.92].flatMap((gx) => [
-      paint(new THREE.BoxGeometry(0.14, 0.82, 1.46).translate(gx, 0.41, 0), chestGold),
-      paint(new THREE.CylinderGeometry(0.72, 0.72, 0.14, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(gx, 0.78, 0), chestGold),
+    paint(new THREE.BoxGeometry(2.06, 0.78, 1.32).translate(0, 0.39, 0), chestDark),
+    ...[0.15, 0.39, 0.63].flatMap((py, idx) => [
+      paint(new THREE.BoxGeometry(2.12, 0.21, 0.08).translate(0, py, 0.67), idx % 2 === 0 ? chestWood : chestPlank),
+      paint(new THREE.BoxGeometry(2.12, 0.21, 0.08).translate(0, py, -0.67), idx % 2 === 0 ? chestWood : chestPlank),
     ]),
-    // Ornate front gold lock plate + glowing aqua gem
-    paint(new THREE.BoxGeometry(0.36, 0.42, 0.14).translate(0, 0.74, 0.72), chestGold),
-    paint(new THREE.SphereGeometry(0.08, 10, 10).translate(0, 0.74, 0.79), chestGem),
-    // Spilling gold doubloons along the lid seam
-    ...[-0.45, -0.2, 0.25, 0.5].map((cx, i) =>
-      paint(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 10).rotateX(0.3).translate(cx, 0.83 + (i % 2) * 0.03, 0.68), "#ffd60a")
+    ...[-1.04, 1.04].map((sx) =>
+      paint(new THREE.BoxGeometry(0.08, 0.78, 1.36).translate(sx, 0.39, 0), chestWood)
+    ),
+    paint(new THREE.BoxGeometry(2.12, 0.22, 1.36).translate(0, 0.89, 0), chestPlank),
+    paint(new THREE.BoxGeometry(2.12, 0.22, 1.12).translate(0, 1.08, 0), chestWood),
+    paint(new THREE.BoxGeometry(2.12, 0.18, 0.76).translate(0, 1.24, 0), chestPlank),
+    paint(new THREE.BoxGeometry(2.22, 0.11, 1.46).translate(0, 0.78, 0), chestGold),
+    paint(new THREE.BoxGeometry(2.22, 0.10, 1.46).translate(0, 0.05, 0), chestGold),
+    ...[-0.92, 0, 0.92].flatMap((gx) => [
+      paint(new THREE.BoxGeometry(0.15, 0.82, 1.48).translate(gx, 0.41, 0), chestGold),
+      paint(new THREE.BoxGeometry(0.15, 0.24, 1.44).translate(gx, 0.89, 0), chestGold),
+      paint(new THREE.BoxGeometry(0.15, 0.24, 1.20).translate(gx, 1.08, 0), chestGold),
+      paint(new THREE.BoxGeometry(0.15, 0.20, 0.84).translate(gx, 1.25, 0), chestGoldBright),
+    ]),
+    ...[-0.92, 0.92].flatMap((gx) =>
+      [0.2, 0.58].map((ry) =>
+        paint(new THREE.SphereGeometry(0.04, 8, 6).translate(gx, ry, 0.74), chestGoldBright)
+      )
+    ),
+    paint(new THREE.BoxGeometry(0.38, 0.42, 0.14).translate(0, 0.72, 0.73), chestGoldBright),
+    paint(new THREE.BoxGeometry(0.24, 0.28, 0.16).translate(0, 0.72, 0.74), chestDark),
+    paint(new THREE.SphereGeometry(0.08, 10, 8).translate(0, 0.73, 0.81), chestGem),
+    ...[-0.55, -0.32, -0.18, 0.22, 0.42, 0.6].map((cx, i) =>
+      paint(new THREE.BoxGeometry(0.16, 0.06, 0.16).rotateY(i * 0.6).translate(cx, 0.84 + (i % 2) * 0.03, 0.70), chestGoldBright)
     ),
   ];
   const chest = merge(chestParts);
