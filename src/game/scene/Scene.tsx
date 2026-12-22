@@ -1100,22 +1100,25 @@ export function Scene({ onReady }: { onReady: () => void }) {
       planks.current.instanceMatrix.needsUpdate = true;
     }
     if (pufferFly.current) {
-      const pf = pufferState.current;
-      if (pf.active && pf.life > 0) {
-        pf.life -= dt * 1.1;
-        pf.pos.x += pf.vel.x * dt;
-        pufferFly.current.visible = true;
-        pufferFly.current.position.set(pf.pos.x, 0.65, pf.pos.z);
-        pufferFly.current.scale.set(1, 1, 1);
-        // Roll off the lane to the left or right without changing the pufferfish model
-        const dir = pf.vel.x >= 0 ? -1 : 1;
-        pufferFly.current.rotation.z += dir * 14 * dt;
-      } else {
-        pf.active = false;
-        pufferFly.current.visible = false;
-        pufferFly.current.rotation.set(0, 0, 0);
-      }
+    const pf = pufferState.current;
+    if (pf.active && pf.life > 0) {
+      pf.life -= dt * 0.78;
+      const t = 1 - Math.max(0, pf.life);
+      pf.pos.x += (pf.vel.x > 0 ? 4.4 : -4.4) * dt;
+      pf.pos.z -= 5.5 * dt;
+      const bounceY = 0.65 + Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 1.4;
+      pufferFly.current.visible = true;
+      pufferFly.current.position.set(pf.pos.x, bounceY, pf.pos.z);
+      pufferFly.current.scale.set(1, 1, 1);
+      const dir = pf.vel.x >= 0 ? -1 : 1;
+      pufferFly.current.rotation.z += dir * 18 * dt;
+      pufferFly.current.rotation.x += 6 * dt;
+    } else {
+      pf.active = false;
+      pufferFly.current.visible = false;
+      pufferFly.current.rotation.set(0, 0, 0);
     }
+  }
     if (jellyZap.current) {
       const jz = jellyState.current;
       if (jz.life > 0) {
