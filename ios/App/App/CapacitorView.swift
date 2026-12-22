@@ -1,10 +1,10 @@
 import SwiftUI
 import Capacitor
-import StoreKit
+import RevenueCat
 import WebKit
 
 final class TideRushIAPHandler: NSObject, WKScriptMessageHandler {
-    static let prefix = "com.declancranley.reefrush.char."
+    static let productID = "com.declancranley.reefrush.character_unlock_1"
     static let storageKey = "tide_rush_unlocked_characters"
     weak var webView: WKWebView?
 
@@ -20,41 +20,21 @@ final class TideRushIAPHandler: NSObject, WKScriptMessageHandler {
         }
     }
 
-    func syncEntitlements() async -> [String] {
-        var list = savedIDs()
-        for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result,
-               transaction.revocationDate == nil,
-               transaction.productID.hasPrefix(Self.prefix) {
-                let charId = String(transaction.productID.dropFirst(Self.prefix.count))
-                if !list.contains(charId) {
-                    list.append(charId)
-                }
-            }
-        }
-        UserDefaults.standard.set(list, forKey: Self.storageKey)
-        return list
-    }
-
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any],
               let action = body["action"] as? String else { return }
 
         if action == "getSaved" {
-            Task {
-                let ids = await self.syncEntitlements()
-                let json = (try? String(data: JSONEncoder().encode(ids), encoding: .utf8)) ?? "[]"
-                await MainActor.run {
-                    self.webView?.evaluateJavaScript("window.__tideRushSyncUnlocked?.(\(json))")
-                }
-            }
+            let ids = savedIDs()
+            let json = (try? String(data: JSONEncoder().encode(ids), encoding: .utf8)) ?? "[]"
+            webView?.evaluateJavaScript("window.__tideRushSyncUnlocked?.(\(json))")
             return
         }
 
         if action == "restore" {
             Task {
-                try? await AppStore.sync()
-                let ids = await self.syncEntitlements()
+                _ = try? await Purchases.shared.restorePurchases()
+                let ids = self.savedIDs()
                 let json = (try? String(data: JSONEncoder().encode(ids), encoding: .utf8)) ?? "[]"
                 await MainActor.run {
                     self.webView?.evaluateJavaScript("window.__tideRushRestoreDone?.(\(json))")
@@ -64,42 +44,24 @@ final class TideRushIAPHandler: NSObject, WKScriptMessageHandler {
         }
 
         if action == "purchase", let charId = body["characterId"] as? String {
-            let productID = Self.prefix + charId
             Task {
-                do {
-                    let products = try await Product.products(for: [productID])
-                    guard let product = products.first else {
-                        await MainActor.run {
-                            self.webView?.evaluateJavaScript("window.__tideRushPurchaseResult?.(\"\(charId)\", false, \"Product unavailable in App Store\")")
-                        }
-                        return
+                let products = await Purchases.shared.products([Self.productID])
+                guard let product = products.first else {
+                    await MainActor.run {
+                        self.webView?.evaluateJavaScript("window.__tideRushPurchaseResult?.(\"\(charId)\", false, \"Product unavailable in App Store\")")
                     }
-                    let result = try await product.purchase()
-                    switch result {
-                    case .success(let verification):
-                        switch verification {
-                        case .verified(let transaction):
-                            await transaction.finish()
-                            self.saveID(charId)
-                            await MainActor.run {
-                                self.webView?.evaluateJavaScript("window.__tideRushPurchaseResult?.(\"\(charId)\", true, \"\")")
-                            }
-                        case .unverified(_, _):
-                            await MainActor.run {
-                                self.webView?.evaluateJavaScript("window.__tideRushPurchaseResult?.(\"\(charId)\", false, \"Purchase could not be verified\")")
-                            }
-                        }
-                    case .userCancelled:
+                    return
+                }
+                do {
+                    let result = try await Purchases.shared.purchase(product: product)
+                    if result.userCancelled {
                         await MainActor.run {
                             self.webView?.evaluateJavaScript("window.__tideRushPurchaseResult?.(\"\(charId)\", false, \"Purchase cancelled\")")
                         }
-                    case .pending:
+                    } else {
+                        self.saveID(charId)
                         await MainActor.run {
-                            self.webView?.evaluateJavaScript("window.__tideRushPurchaseResult?.(\"\(charId)\", false, \"Purchase pending approval\")")
-                        }
-                    @unknown default:
-                        await MainActor.run {
-                            self.webView?.evaluateJavaScript("window.__tideRushPurchaseResult?.(\"\(charId)\", false, \"Purchase failed\")")
+                            self.webView?.evaluateJavaScript("window.__tideRushPurchaseResult?.(\"\(charId)\", true, \"\")")
                         }
                     }
                 } catch {

@@ -87,7 +87,7 @@ function Menu() {
   const ready = useUi((s) => rewardsReady(s.progression));
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between p-6 pb-10">
-      <SavedPearls className="absolute top-4 left-4" />
+      <SavedPearls className="absolute left-4" style={{ top: "max(1rem, env(safe-area-inset-top))" }} />
       <div className="mt-16 text-center sm:mt-20">
         <p className="text-logo text-6xl text-accent sm:text-8xl">Tide Rush</p>
         <p className="text-outline mt-3 text-lg font-bold sm:text-xl">Outswim the shark. Dodge the reef. Grab the pearls.</p>
@@ -110,7 +110,7 @@ function Menu() {
           Swipe or use the arrow keys: left and right to switch lanes, up to swim over, down to dive under.
         </p>
       </div>
-      <div className="pointer-events-auto absolute top-4 right-4" onPointerDown={stop}>
+      <div className="pointer-events-auto absolute right-4" style={{ top: "max(1rem, env(safe-area-inset-top))" }} onPointerDown={stop}>
         <MuteButton />
       </div>
     </div>
@@ -276,7 +276,7 @@ function Shop() {
   const owned = isOwned(current, purchased);
 
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-col justify-end">
+    <div className="pointer-events-none absolute inset-0 flex flex-col justify-end safe-hud">
       <section
         aria-label="Characters"
         className="panel pointer-events-auto flex h-[50dvh] w-full flex-col gap-3 rounded-t-3xl border-t-2 border-border/60 p-4 shadow-2xl sm:p-6"

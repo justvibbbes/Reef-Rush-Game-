@@ -777,12 +777,18 @@ export function Scene({ onReady }: { onReady: () => void }) {
           pufferState.current.pos.set(game.x, game.y + 0.5, -0.5);
           pufferState.current.vel.set((Math.random() < 0.5 ? -1 : 1) * 7.5, 5.5, -6.5);
           burst([1.0, 0.85, 0.25], 24, game.x, game.y + 0.5, 6.5, 0.6, 0.14);
-        } else if ((game.lastHit ? lookOf(game.lastHit) : "low") === "jelly") {
-          sfx.jellySting();
-          jellyState.current.life = 1.0;
-          jellyState.current.pos.set(game.x, 0, -0.5);
-        } else {
-          sfx.boxBreak();
+        } else if ((game.lastHit ? lookOf(game.lastHit) : 'low') === 'jelly') {
+        sfx.jellySting();
+        jellyState.current.life = 1.0;
+        jellyState.current.pos.set(game.x, 0, -0.5);
+      } else if ((game.lastHit ? lookOf(game.lastHit) : 'low') === 'net') {
+        sfx.netSnatch();
+      } else if ((game.lastHit ? lookOf(game.lastHit) : 'low') === 'chest') {
+        sfx.chestGold();
+      } else if ((game.lastHit ? lookOf(game.lastHit) : 'low') === 'high') {
+        sfx.boardsSnap();
+      } else {
+        sfx.boxBreak();
           for (let k = 0; k < 18; k++) {
             plankPool.current.push({
               pos: new THREE.Vector3(game.x + (Math.random() - 0.5) * 1.1, game.y + 0.3 + Math.random() * 1.1, -0.5 + (Math.random() - 0.5) * 0.6),
@@ -808,7 +814,10 @@ export function Scene({ onReady }: { onReady: () => void }) {
         if (hitLook === "full") sfx.anchorClang();
         else if (hitLook === "puffer") sfx.pufferDeflate();
         else if (hitLook === "jelly") sfx.jellySting();
-        else sfx.boxBreak();
+      else if (hitLook === "net") sfx.netSnatch();
+      else if (hitLook === "chest") sfx.chestGold();
+      else if (hitLook === "high") sfx.boardsSnap();
+      else sfx.boxBreak();
         sfx.pop();
           r.shake = 0.2;
           burst(POWER_GLOW.shield, 28, game.x, game.y, 6, 0.7, 0.12);
@@ -820,7 +829,10 @@ export function Scene({ onReady }: { onReady: () => void }) {
         if (hitLook === "full") sfx.anchorClang();
         else if (hitLook === "puffer") sfx.pufferDeflate();
         else if (hitLook === "jelly") sfx.jellySting();
-        else sfx.boxBreak();
+      else if (hitLook === "net") sfx.netSnatch();
+      else if (hitLook === "chest") sfx.chestGold();
+      else if (hitLook === "high") sfx.boardsSnap();
+      else sfx.boxBreak();
                   r.shake = 0.6;
           burst(FOAM, 34, game.x, game.y, 6.5, 1.1, 0.16);
           setTimeout(() => sfx.sharkChomp(), 140);

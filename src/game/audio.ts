@@ -40,7 +40,7 @@ function loadEffects(c: AudioContext): void {
 function recording(name: RecordedSound, volume: number, rate = 1): boolean {
   const buffer = buffers[name];
   if (!ctx || !sfxBus || !buffer) return false;
-  if (muted || document.hidden || voices >= 12) return true;
+  if (muted || document.hidden || voices >= 48) return true;
   const src = ctx.createBufferSource(), gain = ctx.createGain();
   src.buffer = buffer;
   src.playbackRate.value = rate;
@@ -140,7 +140,7 @@ export function audioLevels(): { peak: number; rms: number; music: string; state
 }
 
 function tone(from: number, to: number, dur: number, type: OscillatorType, gain: number): void {
-  if (!ctx || !sfxBus || muted || document.hidden || voices >= 12) return;
+  if (!ctx || !sfxBus || muted || document.hidden || voices >= 48) return;
   const t = ctx.currentTime;
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
@@ -158,7 +158,7 @@ function tone(from: number, to: number, dur: number, type: OscillatorType, gain:
 }
 
 function noiseBurst(dur: number, filterFreq: number, filterType: BiquadFilterType, gain: number): void {
-  if (!ctx || !sfxBus || muted || document.hidden || voices >= 12) return;
+  if (!ctx || !sfxBus || muted || document.hidden || voices >= 48) return;
   const t = ctx.currentTime;
   const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -180,77 +180,160 @@ function noiseBurst(dur: number, filterFreq: number, filterType: BiquadFilterTyp
   src.stop(t + dur + 0.02);
 }
 
+let pearlCombo = 0;
+let lastPearlTime = 0;
+const jitter = (amt = 0.08) => 1 + (Math.random() * 2 - 1) * amt;
+
 export const sfx = {
-  pearl: () => { if (!recording("pearl", 0.34, 1.25)) tone(880, 1400, 0.1, "sine", 0.14); },
-  lane: () => tone(300, 430, 0.08, "triangle", 0.07),
-  jump: () => { if (!recording("jump", 0.3, 0.85)) tone(260, 540, 0.18, "sine", 0.1); },
-  dive: () => tone(440, 190, 0.18, "sine", 0.1),
+  pearl: () => {
+    const now = performance.now();
+    pearlCombo = now - lastPearlTime < 1200 ? Math.min(pearlCombo + 1, 8) : 0;
+    lastPearlTime = now;
+    const mult = Math.pow(1.06, pearlCombo);
+    tone(880 * mult, 1380 * mult, 0.11, "sine", 0.15);
+    setTimeout(() => {
+      tone(1760 * mult, 2640 * mult, 0.15, "triangle", 0.075);
+      noiseBurst(0.045, 3200 * mult, "bandpass", 0.06);
+    }, 28);
+  },
+  lane: () => {
+    const j = jitter(0.08);
+    noiseBurst(0.085, 1150 * j, "bandpass", 0.11);
+    tone(290 * j, 460 * j, 0.09, "triangle", 0.09);
+  },
+  jump: () => {
+    const j = jitter(0.05);
+    noiseBurst(0.12, 1950 * j, "bandpass", 0.11);
+    tone(240 * j, 580 * j, 0.18, "sine", 0.13);
+    setTimeout(() => tone(540 * j, 860 * j, 0.12, "triangle", 0.07), 38);
+  },
+  dive: () => {
+    const j = jitter(0.05);
+    noiseBurst(0.14, 900 * j, "lowpass", 0.14);
+    tone(460 * j, 145 * j, 0.2, "sine", 0.13);
+    tone(220 * j, 72 * j, 0.22, "triangle", 0.1);
+  },
   power: () => {
     duckMusic();
-    tone(520, 1040, 0.16, "triangle", 0.12);
-    tone(780, 1560, 0.22, "sine", 0.08);
+    noiseBurst(0.16, 2600, "bandpass", 0.1);
+    tone(523, 784, 0.14, "triangle", 0.14);
+    setTimeout(() => tone(659, 1046, 0.16, "triangle", 0.13), 55);
+    setTimeout(() => tone(1046, 1568, 0.25, "sine", 0.11), 110);
   },
-  stumble: () => { duckMusic(); if (!recording("stumble", 0.42, 0.85)) tone(230, 70, 0.3, "triangle", 0.13); },
-  pop: () => { duckMusic(); tone(1000, 180, 0.16, "sine", 0.18); },
+  stumble: () => {
+    duckMusic();
+    noiseBurst(0.14, 650, "lowpass", 0.18);
+    tone(130, 44, 0.26, "sine", 0.2);
+    tone(240, 75, 0.28, "triangle", 0.15);
+  },
+  pop: () => {
+    duckMusic();
+    noiseBurst(0.06, 2900, "highpass", 0.14);
+    tone(1150, 150, 0.15, "sine", 0.2);
+    tone(320, 85, 0.16, "triangle", 0.14);
+  },
+  // 1. WOODEN CRATE: Heavy hollow timber thump + splintering crack + tumbling planks
   boxBreak: () => {
     duckMusic();
-    noiseBurst(0.22, 1350, "bandpass", 0.36);
-    tone(220, 58, 0.16, "square", 0.22);
-    setTimeout(() => { noiseBurst(0.18, 920, "bandpass", 0.28); tone(155, 44, 0.14, "triangle", 0.18); }, 60);
+    tone(155, 44, 0.26, "sine", 0.36);
+    tone(265, 88, 0.19, "triangle", 0.28);
+    noiseBurst(0.09, 1450, "bandpass", 0.36);
+    setTimeout(() => {
+      noiseBurst(0.13, 2500, "highpass", 0.3);
+      tone(440, 130, 0.12, "sawtooth", 0.2);
+    }, 42);
+    setTimeout(() => {
+      tone(220, 72, 0.14, "triangle", 0.18);
+      noiseBurst(0.09, 1100, "bandpass", 0.2);
+    }, 105);
   },
+  // 2. OVERHEAD BOARDS: Sharp two-plank wooden snap-crack
   boardsSnap: () => {
     duckMusic();
-    noiseBurst(0.09, 3600, "highpass", 0.34);
-    tone(980, 190, 0.11, "sawtooth", 0.24);
+    noiseBurst(0.055, 3800, "highpass", 0.38);
+    tone(1240, 270, 0.085, "square", 0.26);
+    tone(540, 175, 0.12, "triangle", 0.24);
     setTimeout(() => {
-      noiseBurst(0.11, 2900, "highpass", 0.3);
-      tone(740, 150, 0.12, "square", 0.22);
-      tone(310, 85, 0.15, "triangle", 0.18);
-    }, 55);
+      noiseBurst(0.08, 3200, "highpass", 0.34);
+      tone(960, 210, 0.11, "square", 0.24);
+      tone(390, 115, 0.14, "sawtooth", 0.2);
+    }, 60);
   },
+  // 3. ANCHOR: Heavy shipyard cast-iron gong + metallic overtones
   anchorClang: () => {
     duckMusic();
     noiseBurst(0.05, 3400, "highpass", 0.28);
-    tone(310, 298, 0.62, "triangle", 0.26);
-    tone(540, 526, 0.58, "triangle", 0.26);
-    tone(812, 802, 0.48, "sine", 0.22);
-    tone(1265, 1255, 0.36, "sine", 0.16);
+    tone(310, 298, 0.65, "triangle", 0.3);
+    tone(540, 526, 0.6, "triangle", 0.3);
+    tone(812, 802, 0.5, "sine", 0.26);
+    tone(1265, 1255, 0.38, "sine", 0.2);
   },
+  // 4. PUFFERFISH: Unmistakable balloon letting go of air (flapping rubber squeal + air hiss)
   pufferDeflate: () => {
     duckMusic();
-    noiseBurst(0.36, 2400, "bandpass", 0.28);
-    tone(920, 180, 0.32, "sine", 0.22);
+    noiseBurst(0.55, 3400, "bandpass", 0.42);
+    fmFlutter(1450, 160, 0.52, 28, 340, "sawtooth", 0.36);
+    fmFlutter(980, 120, 0.54, 22, 260, "square", 0.24);
     setTimeout(() => {
-      tone(340, 125, 0.38, "sawtooth", 0.18);
-      tone(345, 122, 0.38, "triangle", 0.16);
-    }, 110);
+      noiseBurst(0.22, 2400, "bandpass", 0.28);
+      fmFlutter(420, 85, 0.28, 16, 120, "sawtooth", 0.3);
+      tone(580, 210, 0.14, "sine", 0.22);
+    }, 310);
   },
+  // 5. JELLYFISH: Harsh high-voltage electric shock (60Hz AC buzz + 6 jagged arc zaps)
   jellySting: () => {
     duckMusic();
-    noiseBurst(0.2, 4200, "highpass", 0.28);
-    tone(2100, 320, 0.24, "sawtooth", 0.24);
-    tone(1180, 210, 0.24, "square", 0.18);
-    setTimeout(() => {
-      noiseBurst(0.12, 3800, "highpass", 0.22);
-      tone(1650, 280, 0.16, "sawtooth", 0.18);
-    }, 75);
+    tone(60, 58, 0.52, "sawtooth", 0.38);
+    tone(120, 116, 0.5, "square", 0.3);
+    [0, 50, 105, 165, 230, 300].forEach((delay, idx) => {
+      setTimeout(() => {
+        noiseBurst(0.07, 5600 - idx * 300, "highpass", 0.44);
+        tone(4100 - idx * 320, 380, 0.08, "square", 0.34);
+        tone(2800 - idx * 200, 240, 0.085, "sawtooth", 0.28);
+      }, delay);
+    });
   },
+  // 6. FISHING NET: Fast taut rope snatch-whip + cord cinch snap + woven mesh rustle
+  netSnatch: () => {
+    duckMusic();
+    tone(220, 2350, 0.12, "triangle", 0.36);
+    noiseBurst(0.15, 2400, "bandpass", 0.42);
+    setTimeout(() => {
+      tone(1950, 290, 0.1, "square", 0.34);
+      noiseBurst(0.22, 1450, "bandpass", 0.38);
+      tone(180, 82, 0.18, "triangle", 0.28);
+    }, 65);
+  },
+  // 7. TREASURE CHEST: Wooden lid burst + 14 cascading metallic gold coins flying by
+  chestGold: () => {
+    duckMusic();
+    tone(165, 58, 0.18, "sine", 0.36);
+    noiseBurst(0.08, 2100, "bandpass", 0.34);
+    const coins = [2960, 3520, 3951, 3136, 4435, 3729, 4698, 3322, 5274, 4186, 5587, 3951, 6271, 4978];
+    coins.forEach((freq, i) => {
+      setTimeout(() => {
+        const j = 1 + (Math.random() - 0.5) * 0.06;
+        tone(freq * j, freq * j * 1.012, 0.19, "sine", 0.22);
+        tone(freq * j * 1.49, freq * j * 1.51, 0.14, "triangle", 0.14);
+      }, 25 + i * 34);
+    });
+  },
+  // 8. SHARK CHOMP: Deep ocean sub-boom + double jaw-clamp crunch
   sharkChomp: () => {
     duckMusic();
-    // Deep jaw-slam sub-thud
-    tone(145, 42, 0.24, "sine", 0.34);
-    tone(110, 36, 0.26, "triangle", 0.28);
-    // Sharp teeth snap & water crunch
-    noiseBurst(0.08, 2800, "highpass", 0.36);
-    noiseBurst(0.16, 850, "bandpass", 0.3);
+    tone(145, 36, 0.28, "sine", 0.38);
+    tone(110, 32, 0.3, "triangle", 0.32);
+    noiseBurst(0.08, 2800, "highpass", 0.38);
+    noiseBurst(0.16, 850, "bandpass", 0.32);
     setTimeout(() => {
-      tone(92, 34, 0.22, "sawtooth", 0.2);
-      noiseBurst(0.06, 3200, "highpass", 0.24);
-    }, 65);
+      tone(98, 30, 0.24, "sawtooth", 0.26);
+      noiseBurst(0.07, 3200, "highpass", 0.28);
+    }, 70);
   },
   crash: () => {
     duckMusic();
-    if (!recording("crash", 0.4, 0.8)) tone(170, 38, 0.55, "triangle", 0.18);
-    tone(90, 30, 0.45, "sine", 0.08);
+    noiseBurst(0.16, 800, "lowpass", 0.22);
+    tone(165, 36, 0.5, "triangle", 0.22);
+    tone(95, 28, 0.45, "sine", 0.14);
   },
 };
