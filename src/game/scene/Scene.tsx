@@ -1102,17 +1102,19 @@ export function Scene({ onReady }: { onReady: () => void }) {
     if (pufferFly.current) {
     const pf = pufferState.current;
     if (pf.active && pf.life > 0) {
-      pf.life -= dt * 0.78;
+      pf.life -= dt * 0.72;
       const t = 1 - Math.max(0, pf.life);
-      pf.pos.x += (pf.vel.x > 0 ? 4.4 : -4.4) * dt;
-      pf.pos.z -= 5.5 * dt;
-      const bounceY = 0.65 + Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 1.4;
+      pf.pos.x += (pf.vel.x >= 0 ? 4.8 : -4.8) * dt;
+      pf.pos.z = THREE.MathUtils.lerp(-0.4, 2.2, Math.min(1, t * 1.4));
+      const arcY = 1.0 + Math.sin(t * Math.PI) * 2.1 + Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 0.6;
       pufferFly.current.visible = true;
-      pufferFly.current.position.set(pf.pos.x, bounceY, pf.pos.z);
-      pufferFly.current.scale.set(1, 1, 1);
+      pufferFly.current.position.set(pf.pos.x, arcY, pf.pos.z);
+      const puffScale = 1.35 * (1 - t * 0.25);
+      pufferFly.current.scale.set(puffScale, puffScale, puffScale);
       const dir = pf.vel.x >= 0 ? -1 : 1;
-      pufferFly.current.rotation.z += dir * 18 * dt;
-      pufferFly.current.rotation.x += 6 * dt;
+      pufferFly.current.rotation.z += dir * 20 * dt;
+      pufferFly.current.rotation.y += dir * 12 * dt;
+      pufferFly.current.rotation.x += 8 * dt;
     } else {
       pf.active = false;
       pufferFly.current.visible = false;
