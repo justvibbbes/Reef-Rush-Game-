@@ -812,7 +812,13 @@ export function Scene({ onReady }: { onReady: () => void }) {
         if (e === "shieldPop") {
           const hitLook = game.lastHit ? lookOf(game.lastHit) : "low";
         if (hitLook === "full") sfx.anchorClang();
-        else if (hitLook === "puffer") sfx.pufferDeflate();
+        else if (hitLook === "puffer") {
+        sfx.pufferDeflate();
+        pufferState.current.active = true;
+        pufferState.current.life = 1.0;
+        pufferState.current.pos.set(game.x, game.y + 0.5, -0.5);
+        pufferState.current.vel.set((Math.random() < 0.5 ? -1 : 1) * 7.5, 5.5, 6.5);
+      }
         else if (hitLook === "jelly") sfx.jellySting();
       else if (hitLook === "net") sfx.netSnatch();
       else if (hitLook === "chest") sfx.chestGold();
@@ -827,7 +833,13 @@ export function Scene({ onReady }: { onReady: () => void }) {
         if (e === "crash") {
           const hitLook = game.lastHit ? lookOf(game.lastHit) : "low";
         if (hitLook === "full") sfx.anchorClang();
-        else if (hitLook === "puffer") sfx.pufferDeflate();
+        else if (hitLook === "puffer") {
+        sfx.pufferDeflate();
+        pufferState.current.active = true;
+        pufferState.current.life = 1.0;
+        pufferState.current.pos.set(game.x, game.y + 0.5, -0.5);
+        pufferState.current.vel.set((Math.random() < 0.5 ? -1 : 1) * 7.5, 5.5, 6.5);
+      }
         else if (hitLook === "jelly") sfx.jellySting();
       else if (hitLook === "net") sfx.netSnatch();
       else if (hitLook === "chest") sfx.chestGold();

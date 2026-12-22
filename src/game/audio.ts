@@ -180,21 +180,14 @@ function noiseBurst(dur: number, filterFreq: number, filterType: BiquadFilterTyp
   src.stop(t + dur + 0.02);
 }
 
-let pearlCombo = 0;
-let lastPearlTime = 0;
 const jitter = (amt = 0.08) => 1 + (Math.random() * 2 - 1) * amt;
 
 export const sfx = {
   pearl: () => {
-    const now = performance.now();
-    pearlCombo = now - lastPearlTime < 1200 ? Math.min(pearlCombo + 1, 8) : 0;
-    lastPearlTime = now;
-    const mult = Math.pow(1.06, pearlCombo);
-    tone(880 * mult, 1380 * mult, 0.11, "sine", 0.15);
-    setTimeout(() => {
-      tone(1760 * mult, 2640 * mult, 0.15, "triangle", 0.075);
-      noiseBurst(0.045, 3200 * mult, "bandpass", 0.06);
-    }, 28);
+    if (!recording("pearl", 0.34, 1.25)) {
+      tone(880, 1400, 0.12, "sine", 0.14);
+      setTimeout(() => tone(1320, 1980, 0.1, "sine", 0.08), 35);
+    }
   },
   lane: () => {
     const j = jitter(0.08);
@@ -280,18 +273,21 @@ export const sfx = {
       tone(580, 210, 0.14, "sine", 0.22);
     }, 310);
   },
-  // 5. JELLYFISH: Harsh high-voltage electric shock (60Hz AC buzz + 6 jagged arc zaps)
+  // 5. JELLYFISH: Crisp underwater Tesla-coil electric zap + crackling arcs
   jellySting: () => {
     duckMusic();
-    tone(60, 58, 0.52, "sawtooth", 0.38);
-    tone(120, 116, 0.5, "square", 0.3);
-    [0, 50, 105, 165, 230, 300].forEach((delay, idx) => {
-      setTimeout(() => {
-        noiseBurst(0.07, 5600 - idx * 300, "highpass", 0.44);
-        tone(4100 - idx * 320, 380, 0.08, "square", 0.34);
-        tone(2800 - idx * 200, 240, 0.085, "sawtooth", 0.28);
-      }, delay);
-    });
+    noiseBurst(0.055, 5800, "highpass", 0.36);
+    tone(2950, 520, 0.085, "sawtooth", 0.28);
+    tone(185, 65, 0.18, "sine", 0.28);
+    setTimeout(() => {
+      noiseBurst(0.06, 6200, "highpass", 0.38);
+      tone(3400, 440, 0.09, "square", 0.24);
+      tone(2150, 310, 0.09, "sawtooth", 0.24);
+    }, 65);
+    setTimeout(() => {
+      noiseBurst(0.075, 4800, "bandpass", 0.3);
+      tone(2600, 290, 0.11, "sawtooth", 0.22);
+    }, 135);
   },
   // 6. FISHING NET: Fast taut rope snatch-whip + cord cinch snap + woven mesh rustle
   netSnatch: () => {
